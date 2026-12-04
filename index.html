@@ -1,1 +1,800 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เรดาร์ตรวจอากาศ Windy ภาษาไทย | 8.101862, 99.676831</title>
 
+  <!-- โหลดฟอนต์ Inter และ Noto Sans Thai เพื่อการอ่านภาษาไทยและตัวเลขที่ชัดเจน -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- โหลด Tailwind CSS สำหรับจัดวางและออกแบบสไตล์โทนมืด -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            station: {
+              bg: '#070b14',
+              panel: '#0e1626',
+              card: '#131f35',
+              border: '#1e2f4d',
+              accent: '#38bdf8',
+              accentHover: '#0ea5e9',
+              radar: '#22d3ee',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ปรับแต่งแถบเลื่อนและพื้นผิวสถานีตรวจอากาศ */
+    html, body {
+      background-color: #070b14;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* เอฟเฟกต์จุดสถานะเรดาร์ทำงาน */
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.9;
+      }
+      70% {
+        transform: scale(1.8);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.8);
+        opacity: 0;
+      }
+    }
+
+    .radar-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #22d3ee;
+      animation: pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* แถบเลื่อนแนวนอนนุ่มนวลบนมือถือ */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-station-bg text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- ส่วนหัวด้านบน (Top Header Bar) -->
+  <header class="sticky top-0 z-30 border-b border-station-border bg-station-panel/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- โลโก้และชื่อสถานี -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-400 shrink-0">
+          <span class="relative flex h-2.5 w-2.5 radar-pulse">
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400"></span>
+          </span>
+          <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9c0 4.97 4.03 9 9 9a9 9 0 009-9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7a5 5 0 00-5 5c0 2.76 2.24 5 5 5a5 5 0 005-5" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l6.36-6.36" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+              ระบบเรดาร์ตรวจอากาศ Windy (ภาษาไทย)
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              ECMWF • สด
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">
+            ติดตามกลุ่มฝน พายุ ทิศทางลม และเมฆ • หน่วย กม./ชม. และ °C
+          </p>
+        </div>
+      </div>
+
+      <!-- ป้ายข้อมูลพิกัดปัจจุบัน + ปุ่มคัดลอก + ปุ่มเปิดเว็บ Windy โดยตรง -->
+      <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <div
+          id="coord-badge"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-station-card border border-station-border text-xs sm:text-sm font-mono tabular-nums text-sky-300"
+          title="พิกัดละติจูดและลองจิจูดปัจจุบัน"
+        >
+          <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
+            <circle cx="12" cy="11" r="3" />
+          </svg>
+          <span id="current-coords-text">8.101862, 99.676831</span>
+          <button
+            type="button"
+            id="copy-coords-btn"
+            class="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 text-sky-200 border border-sky-400/30 transition text-xs font-sans font-medium cursor-pointer"
+            aria-label="คัดลอกพิกัดปัจจุบัน"
+          >
+            <svg id="copy-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            </svg>
+            <span id="copy-label">คัดลอก</span>
+          </button>
+        </div>
+
+        <a
+          id="external-windy-link"
+          href="https://www.windy.com/?8.102,99.677,9"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-station-card hover:bg-slate-800 active:scale-95 border border-station-border text-xs sm:text-sm font-medium text-slate-200 transition shrink-0"
+        >
+          <span>เปิด Windy.com</span>
+          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7m0 0v7m0-7L10 14" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5v14h14v-5" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- กล่องข้อความแจ้งเตือนสถานะ / คัดลอกสำเร็จ / คำแนะนำ -->
+  <div id="toast-banner" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 pt-2.5">
+    <div id="toast-inner" class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span id="toast-icon"></span>
+        <span id="toast-message"></span>
+      </div>
+      <button
+        type="button"
+        id="toast-close"
+        class="text-slate-400 hover:text-white px-1.5 py-0.5 rounded-md cursor-pointer"
+        aria-label="ปิดข้อความแจ้งเตือน"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- แผงควบคุมหลัก (Main Control Bar) -->
+  <section class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
+    <div class="rounded-2xl bg-station-panel border border-station-border p-3 sm:p-4 shadow-xl space-y-3">
+
+      <!-- แถวที่ 1: สลับเลเยอร์แผนที่ + ปรับระดับการซูม + ปุ่มรีเซ็ตพิกัดตั้งต้น -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+
+        <!-- ปุ่มสลับเลเยอร์ -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+            เลเยอร์ตรวจอากาศ:
+          </span>
+          <div id="layer-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0" role="group" aria-label="เลือกเลเยอร์แผนที่">
+            <button
+              type="button"
+              data-layer="radar"
+              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20"
+            >
+              <span>🌧️</span>
+              <span>เรดาร์ฝน/พายุ</span>
+            </button>
+            <button
+              type="button"
+              data-layer="wind"
+              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
+            >
+              <span>💨</span>
+              <span>ลม</span>
+            </button>
+            <button
+              type="button"
+              data-layer="temp"
+              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
+            >
+              <span>🌡️</span>
+              <span>อุณหภูมิ</span>
+            </button>
+            <button
+              type="button"
+              data-layer="clouds"
+              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
+            >
+              <span>☁️</span>
+              <span>เมฆ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ปุ่มปรับระดับการซูม + ภาษาอินเทอร์เฟซ + รีเฟรช/กลับพิกัดตั้งต้น -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+
+          <!-- ปรับซูม -->
+          <div class="flex items-center gap-1 bg-station-card border border-station-border rounded-xl p-1">
+            <button
+              type="button"
+              id="zoom-out-btn"
+              class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 active:scale-95 text-slate-200 font-bold transition cursor-pointer"
+              title="ซูมออก"
+              aria-label="ซูมออก"
+            >
+              −
+            </button>
+            <span id="zoom-display" class="px-2.5 text-xs sm:text-sm font-mono tabular-nums text-sky-300 font-semibold">
+              ซูม: 9
+            </span>
+            <button
+              type="button"
+              id="zoom-in-btn"
+              class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 active:scale-95 text-slate-200 font-bold transition cursor-pointer"
+              title="ซูมเข้า"
+              aria-label="ซูมเข้า"
+            >
+              +
+            </button>
+          </div>
+
+          <!-- ตัวเลือกโหมดพารามิเตอร์ภาษาไทย -->
+          <select
+            id="lang-mode-select"
+            aria-label="โหมดพารามิเตอร์ภาษาไทย"
+            class="px-3 py-2 rounded-xl bg-station-card border border-station-border text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-400 cursor-pointer"
+          >
+            <option value="th-param" selected>ภาษาไทย (lang=th + หน่วยไทย)</option>
+            <option value="th-locale">ภาษาไทย (th-TH + °C / กม./ชม.)</option>
+          </select>
+
+          <!-- ปุ่มรีเฟรช / กลับไปยังพิกัดตั้งต้น -->
+          <button
+            type="button"
+            id="reset-home-btn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>รีเฟรช / กลับพิกัดตั้งต้น</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- แถวที่ 2: ช่องกรอกพิกัดใหม่เพื่อเปลี่ยนตำแหน่งได้จริง -->
+      <form id="coord-form" class="pt-2.5 border-t border-station-border/80 flex flex-col md:flex-row md:items-end gap-2.5">
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="lat-input" class="block text-xs text-slate-400 mb-1">
+              ละติจูด (Latitude: -90 ถึง 90)
+            </label>
+            <input
+              type="text"
+              id="lat-input"
+              name="lat"
+              value="8.101862"
+              inputmode="decimal"
+              placeholder="เช่น 8.101862"
+              class="w-full px-3 py-2 rounded-xl bg-station-card border border-station-border focus:border-sky-400 focus:outline-none text-sm font-mono tabular-nums text-white placeholder-slate-500"
+            />
+          </div>
+          <div>
+            <label for="lon-input" class="block text-xs text-slate-400 mb-1">
+              ลองจิจูด (Longitude: -180 ถึง 180)
+            </label>
+            <input
+              type="text"
+              id="lon-input"
+              name="lon"
+              value="99.676831"
+              inputmode="decimal"
+              placeholder="เช่น 99.676831"
+              class="w-full px-3 py-2 rounded-xl bg-station-card border border-station-border focus:border-sky-400 focus:outline-none text-sm font-mono tabular-nums text-white placeholder-slate-500"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="submit"
+            class="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-sm transition cursor-pointer shadow-md shadow-sky-500/20"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <span>ไปที่พิกัดนี้</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- พื้นที่แสดงแผนที่เรดาร์ Windy แบบเต็มความกว้าง -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 pb-5 flex flex-col">
+    <div class="relative flex-1 min-h-[62vh] sm:min-h-[68vh] lg:min-h-[72vh] rounded-2xl overflow-hidden border border-station-border bg-station-panel shadow-2xl">
+
+      <!-- หน้าต่างโหลดข้อมูล (Loading Overlay) -->
+      <div
+        id="iframe-loading"
+        class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-station-panel/90 backdrop-blur-sm px-4 text-center transition-opacity duration-300"
+      >
+        <div class="w-12 h-12 rounded-full border-4 border-sky-500/25 border-t-sky-400 animate-spin mb-3"></div>
+        <p class="text-sm sm:text-base font-medium text-slate-200">
+          กำลังโหลดแผนที่เรดาร์จาก Windy...
+        </p>
+        <p id="loading-detail" class="text-xs text-slate-400 mt-1 font-mono tabular-nums">
+          พิกัด 8.101862, 99.676831 • ซูม 9
+        </p>
+      </div>
+
+      <!-- กล่องแจ้งเตือนเมื่อโหลดนานหรือถูกบล็อกการฝังในบางสภาพแวดล้อม -->
+      <div
+        id="embed-fallback-notice"
+        class="hidden absolute bottom-3 left-3 right-3 z-20 rounded-xl bg-amber-950/95 border border-amber-500/50 backdrop-blur-md p-3 sm:p-4 shadow-xl"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1 text-xs sm:text-sm text-amber-100">
+            <p class="font-semibold text-amber-300">
+              ⚠️ หากแผนที่ Windy โหลดช้าหรือถูกบล็อกการฝังในเบราว์เซอร์/เครือข่ายนี้
+            </p>
+            <p class="text-amber-100/90">
+              สามารถเปิดดูเรดาร์ที่พิกัดปัจจุบันได้โดยตรงบนเว็บไซต์ Windy ในแท็บใหม่ทันที
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="retry-iframe-btn"
+              class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+            >
+              ลองโหลดใหม่
+            </button>
+            <a
+              id="fallback-direct-link"
+              href="https://www.windy.com/?8.102,99.677,9"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold transition"
+            >
+              <span>เปิด Windy.com</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Windy Embed Iframe -->
+      <iframe
+        id="windy-iframe"
+        title="แผนที่เรดาร์ตรวจอากาศ Windy"
+        class="w-full h-full min-h-[62vh] sm:min-h-[68vh] lg:min-h-[72vh] border-0 block"
+        loading="eager"
+        allow="geolocation"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+    </div>
+
+    <!-- แถบข้อมูล URL พารามิเตอร์ที่สร้างขึ้น (เพื่อความโปร่งใสและการตรวจสอบ) -->
+    <div class="mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400 px-1">
+      <div class="truncate">
+        <span class="text-slate-500">URL ที่ใช้งาน:</span>
+        <code id="active-url-preview" class="text-sky-300/90 font-mono break-all"></code>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          id="toggle-fallback-tip-btn"
+          class="text-sky-400 hover:text-sky-300 underline underline-offset-2 cursor-pointer"
+        >
+          แสดง/ซ่อนตัวช่วยเมื่อถูกบล็อก
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // พิกัดตั้งต้นตามคำขอของผู้ใช้ (ละติจูด 8.101862, ลองจิจูด 99.676831, ซูม 9)
+      const DEFAULT_STATE = {
+        lat: 8.101862,
+        lon: 99.676831,
+        zoom: 9,
+        overlay: 'radar',
+        langMode: 'th-param',
+      };
+
+      const MIN_ZOOM = 3;
+      const MAX_ZOOM = 18;
+
+      // สถานะปัจจุบันของแอปพลิเคชัน
+      let state = { ...DEFAULT_STATE };
+      let loadWatchdogTimer = null;
+
+      // อ้างอิงองค์ประกอบ DOM
+      const iframeEl = document.getElementById('windy-iframe');
+      const loadingEl = document.getElementById('iframe-loading');
+      const loadingDetailEl = document.getElementById('loading-detail');
+      const fallbackNoticeEl = document.getElementById('embed-fallback-notice');
+      const currentCoordsTextEl = document.getElementById('current-coords-text');
+      const zoomDisplayEl = document.getElementById('zoom-display');
+      const latInputEl = document.getElementById('lat-input');
+      const lonInputEl = document.getElementById('lon-input');
+      const coordFormEl = document.getElementById('coord-form');
+      const copyCoordsBtnEl = document.getElementById('copy-coords-btn');
+      const copyLabelEl = document.getElementById('copy-label');
+      const externalWindyLinkEl = document.getElementById('external-windy-link');
+      const fallbackDirectLinkEl = document.getElementById('fallback-direct-link');
+      const activeUrlPreviewEl = document.getElementById('active-url-preview');
+      const zoomInBtnEl = document.getElementById('zoom-in-btn');
+      const zoomOutBtnEl = document.getElementById('zoom-out-btn');
+      const resetHomeBtnEl = document.getElementById('reset-home-btn');
+      const langModeSelectEl = document.getElementById('lang-mode-select');
+      const retryIframeBtnEl = document.getElementById('retry-iframe-btn');
+      const toggleFallbackTipBtnEl = document.getElementById('toggle-fallback-tip-btn');
+      const layerButtonsEl = document.querySelectorAll('.layer-btn');
+
+      // กล่องข้อความแจ้งเตือน (แทนการใช้ alert)
+      const toastBannerEl = document.getElementById('toast-banner');
+      const toastInnerEl = document.getElementById('toast-inner');
+      const toastIconEl = document.getElementById('toast-icon');
+      const toastMessageEl = document.getElementById('toast-message');
+      const toastCloseEl = document.getElementById('toast-close');
+      let toastTimeout = null;
+
+      /**
+       * แสดงกล่องข้อความแจ้งเตือนบนหน้าเว็บ
+       * @param {string} message - ข้อความที่จะแสดง
+       * @param {'info'|'success'|'warning'|'error'} type - ประเภทข้อความ
+       */
+      function showToast(message, type = 'info') {
+        if (!toastBannerEl || !toastInnerEl || !toastMessageEl) return;
+
+        const styles = {
+          info: 'bg-sky-950/90 border-sky-500/40 text-sky-100',
+          success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100',
+          warning: 'bg-amber-950/90 border-amber-500/40 text-amber-100',
+          error: 'bg-rose-950/90 border-rose-500/40 text-rose-100',
+        };
+
+        const icons = {
+          info: 'ℹ️',
+          success: '✅',
+          warning: '⚠️',
+          error: '⛔',
+        };
+
+        toastInnerEl.className =
+          'flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm shadow-lg ' +
+          (styles[type] || styles.info);
+        toastIconEl.textContent = icons[type] || icons.info;
+        toastMessageEl.textContent = message;
+        toastBannerEl.classList.remove('hidden');
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBannerEl.classList.add('hidden');
+        }, 4500);
+      }
+
+      /**
+       * จัดรูปแบบตัวเลขพิกัดให้สวยงามโดยไม่ตัดทศนิยมสำคัญ
+       * @param {number} val
+       */
+      function formatCoord(val) {
+        return Number(val).toFixed(6).replace(/\.?0+$/, (match) => (match.includes('.') ? '' : match));
+      }
+
+      /**
+       * สร้าง URL สำหรับ Windy Embed iframe พร้อมพารามิเตอร์ที่กำหนดและโหมดภาษาไทย
+       * @param {object} cfg
+       * @returns {string}
+       */
+      function buildWindyEmbedUrl(cfg) {
+        const params = new URLSearchParams();
+
+        params.set('lat', Number(cfg.lat).toFixed(6));
+        params.set('lon', Number(cfg.lon).toFixed(6));
+        params.set('zoom', String(cfg.zoom));
+        params.set('level', 'surface');
+        params.set('overlay', cfg.overlay);
+        params.set('product', 'ecmwf');
+        params.set('menu', '');
+        params.set('message', '');
+        params.set('marker', 'true');
+        params.set('calendar', 'now');
+        params.set('pressure', 'true');
+        params.set('type', 'map');
+        params.set('location', 'coordinates');
+        params.set('detail', '');
+        params.set('metricWind', 'km/h');
+        params.set('metricTemp', '°C');
+        params.set('radarRange', '-1');
+
+        // ปรับแต่งพารามิเตอร์ภาษาไทย
+        if (cfg.langMode === 'th-locale') {
+          params.set('lang', 'th-TH');
+          params.set('locale', 'th-TH');
+        } else {
+          params.set('lang', 'th');
+        }
+
+        return `https://embed.windy.com/embed.html?${params.toString()}`;
+      }
+
+      /**
+       * สร้างลิงก์ตรงไปยังเว็บไซต์ windy.com สำหรับเปิดในแท็บใหม่
+       * @param {object} cfg
+       * @returns {string}
+       */
+      function buildDirectWindyUrl(cfg) {
+        const latShort = Number(cfg.lat).toFixed(3);
+        const lonShort = Number(cfg.lon).toFixed(3);
+        return `https://www.windy.com/${cfg.overlay}/${latShort}/${lonShort}?${cfg.overlay},${Number(cfg.lat).toFixed(4)},${Number(cfg.lon).toFixed(4)},${cfg.zoom}`;
+      }
+
+      /**
+       * อัปเดตปุ่มเลเยอร์ที่กำลังถูกเลือก
+       */
+      function updateLayerButtonsUI() {
+        layerButtonsEl.forEach((btn) => {
+          const isActive = btn.getAttribute('data-layer') === state.overlay;
+          if (isActive) {
+            btn.className =
+              'layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0 bg-sky-500 text-slate-950 shadow-md shadow-sky-500/25';
+          } else {
+            btn.className =
+              'layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border';
+          }
+        });
+      }
+
+      /**
+       * อัปเดตหน้าจอข้อมูลพิกัด ซูม ลิงก์ตรง และโหลด iframe ใหม่
+       * @param {object} options
+       */
+      function syncAndLoadMap(options = {}) {
+        const { forceReload = true, notifyMessage = '' } = options;
+
+        const coordDisplay = `${formatCoord(state.lat)}, ${formatCoord(state.lon)}`;
+        currentCoordsTextEl.textContent = coordDisplay;
+        zoomDisplayEl.textContent = `ซูม: ${state.zoom}`;
+        latInputEl.value = formatCoord(state.lat);
+        lonInputEl.value = formatCoord(state.lon);
+        langModeSelectEl.value = state.langMode;
+
+        updateLayerButtonsUI();
+
+        const embedUrl = buildWindyEmbedUrl(state);
+        const directUrl = buildDirectWindyUrl(state);
+
+        externalWindyLinkEl.href = directUrl;
+        fallbackDirectLinkEl.href = directUrl;
+        activeUrlPreviewEl.textContent = embedUrl;
+
+        if (notifyMessage) {
+          showToast(notifyMessage, 'info');
+        }
+
+        if (!forceReload && iframeEl.src === embedUrl) {
+          return;
+        }
+
+        // แสดงสถานะกำลังโหลดและเริ่มจับเวลาตรวจสอบหากโหลดช้าหรือถูกบล็อก
+        loadingEl.classList.remove('hidden');
+        loadingEl.style.opacity = '1';
+        loadingDetailEl.textContent = `พิกัด ${coordDisplay} • เลเยอร์ ${state.overlay} • ซูม ${state.zoom}`;
+
+        if (loadWatchdogTimer) {
+          clearTimeout(loadWatchdogTimer);
+        }
+
+        loadWatchdogTimer = setTimeout(() => {
+          // หากผ่านไป 8 วินาทีแล้วยังไม่เสร็จ ให้แสดงตัวช่วยเปิดลิงก์ตรงหรือลองโหลดใหม่
+          fallbackNoticeEl.classList.remove('hidden');
+        }, 8000);
+
+        try {
+          iframeEl.src = embedUrl;
+        } catch (err) {
+          console.error('เกิดข้อผิดพลาดในการตั้งค่า URL ของ Windy iframe:', err);
+          loadingEl.classList.add('hidden');
+          fallbackNoticeEl.classList.remove('hidden');
+          showToast('ไม่สามารถโหลดแผนที่ฝังได้ กรุณาเปิดลิงก์ Windy.com ในแท็บใหม่', 'warning');
+        }
+      }
+
+      /**
+       * ตรวจสอบความถูกต้องของค่าละติจูดและลองจิจูด
+       * @param {string|number} rawLat
+       * @param {string|number} rawLon
+       */
+      function parseCoordinates(rawLat, rawLon) {
+        const lat = Number(String(rawLat).trim());
+        const lon = Number(String(rawLon).trim());
+
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+          return { ok: false, error: 'กรุณากรอกละติจูดให้ถูกต้องระหว่าง -90 ถึง 90' };
+        }
+        if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
+          return { ok: false, error: 'กรุณากรอกลองจิจูดให้ถูกต้องระหว่าง -180 ถึง 180' };
+        }
+        return { ok: true, lat, lon };
+      }
+
+      // เหตุการณ์เมื่อ iframe โหลดเสร็จ
+      iframeEl.addEventListener('load', () => {
+        if (loadWatchdogTimer) {
+          clearTimeout(loadWatchdogTimer);
+          loadWatchdogTimer = null;
+        }
+        loadingEl.style.opacity = '0';
+        setTimeout(() => {
+          loadingEl.classList.add('hidden');
+        }, 250);
+      });
+
+      // เหตุการณ์เมื่อ iframe เกิดข้อผิดพลาด
+      iframeEl.addEventListener('error', () => {
+        if (loadWatchdogTimer) {
+          clearTimeout(loadWatchdogTimer);
+          loadWatchdogTimer = null;
+        }
+        loadingEl.classList.add('hidden');
+        fallbackNoticeEl.classList.remove('hidden');
+        showToast('ตรวจพบปัญหาการโหลดแผนที่ Windy สามารถกดเปิด Windy.com ในแท็บใหม่ได้', 'warning');
+      });
+
+      // ปุ่มสลับเลเยอร์
+      layerButtonsEl.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selectedLayer = btn.getAttribute('data-layer');
+          if (!selectedLayer) return;
+          state.overlay = selectedLayer;
+          syncAndLoadMap({ forceReload: true });
+        });
+      });
+
+      // ปุ่มซูมเข้า / ซูมออก
+      zoomInBtnEl.addEventListener('click', () => {
+        if (state.zoom >= MAX_ZOOM) {
+          showToast(`ระดับการซูมสูงสุดอยู่ที่ ${MAX_ZOOM}`, 'info');
+          return;
+        }
+        state.zoom += 1;
+        syncAndLoadMap({ forceReload: true });
+      });
+
+      zoomOutBtnEl.addEventListener('click', () => {
+        if (state.zoom <= MIN_ZOOM) {
+          showToast(`ระดับการซูมต่ำสุดอยู่ที่ ${MIN_ZOOM}`, 'info');
+          return;
+        }
+        state.zoom -= 1;
+        syncAndLoadMap({ forceReload: true });
+      });
+
+      // ปุ่มรีเฟรช / กลับไปยังพิกัดตั้งต้น (8.101862, 99.676831)
+      resetHomeBtnEl.addEventListener('click', () => {
+        state = {
+          ...DEFAULT_STATE,
+          langMode: state.langMode,
+        };
+        syncAndLoadMap({
+          forceReload: true,
+          notifyMessage: 'รีเฟรชและกลับไปยังพิกัดตั้งต้น 8.101862, 99.676831 เรียบร้อยแล้ว',
+        });
+      });
+
+      // เปลี่ยนโหมดพารามิเตอร์ภาษาไทย
+      langModeSelectEl.addEventListener('change', (e) => {
+        state.langMode = e.target.value;
+        syncAndLoadMap({
+          forceReload: true,
+          notifyMessage: 'อัปเดตพารามิเตอร์ภาษาไทยและหน่วยวัด (°C, กม./ชม.) แล้ว',
+        });
+      });
+
+      // ส่งฟอร์มเปลี่ยนพิกัดใหม่
+      coordFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const result = parseCoordinates(latInputEl.value, lonInputEl.value);
+        if (!result.ok) {
+          showToast(result.error, 'error');
+          return;
+        }
+
+        state.lat = result.lat;
+        state.lon = result.lon;
+        syncAndLoadMap({
+          forceReload: true,
+          notifyMessage: `ย้ายจุดศูนย์กลางเรดาร์ไปยังพิกัด ${formatCoord(state.lat)}, ${formatCoord(state.lon)}`,
+        });
+      });
+
+      // คัดลอกพิกัดปัจจุบันไปยังคลิปบอร์ด
+      copyCoordsBtnEl.addEventListener('click', async () => {
+        const textToCopy = `${formatCoord(state.lat)}, ${formatCoord(state.lon)}`;
+        let copied = false;
+
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            await navigator.clipboard.writeText(textToCopy);
+            copied = true;
+          }
+        } catch (_) {
+          copied = false;
+        }
+
+        if (!copied) {
+          try {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = textToCopy;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            copied = document.execCommand('copy');
+            document.body.removeChild(tempInput);
+          } catch (err) {
+            console.error('ไม่สามารถคัดลอกพิกัดได้:', err);
+          }
+        }
+
+        if (copied) {
+          copyLabelEl.textContent = 'คัดลอกแล้ว';
+          showToast(`คัดลอกพิกัด "${textToCopy}" เรียบร้อยแล้ว`, 'success');
+          setTimeout(() => {
+            copyLabelEl.textContent = 'คัดลอก';
+          }, 2000);
+        } else {
+          showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกข้อความพิกัดเพื่อคัดลอก', 'warning');
+        }
+      });
+
+      // ปุ่มลองโหลดใหม่และสลับแสดงตัวช่วยเมื่อถูกบล็อก
+      retryIframeBtnEl.addEventListener('click', () => {
+        fallbackNoticeEl.classList.add('hidden');
+        syncAndLoadMap({ forceReload: true, notifyMessage: 'กำลังลองโหลดแผนที่ Windy ใหม่อีกครั้ง...' });
+      });
+
+      toggleFallbackTipBtnEl.addEventListener('click', () => {
+        fallbackNoticeEl.classList.toggle('hidden');
+      });
+
+      // ปิดกล่องข้อความแจ้งเตือน
+      toastCloseEl.addEventListener('click', () => {
+        toastBannerEl.classList.add('hidden');
+      });
+
+      // เริ่มต้นโหลดแผนที่เรดาร์ทันทีเมื่อหน้าพร้อม
+      window.addEventListener('DOMContentLoaded', () => {
+        syncAndLoadMap({ forceReload: true });
+      });
+    })();
+  </script>
+</body>
+</html>
