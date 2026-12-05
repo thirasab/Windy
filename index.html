@@ -141,20 +141,20 @@
         </button>
       </div>
 
-      <!-- แถวที่ 2: ปุ่ม Auto สลับหน้า 20วิ + ฟอร์มพิกัด + นาฬิกาสด + นับถอยหลัง + รีเฟรช -->
+      <!-- แถวที่ 2: ปุ่ม Auto สลับหน้า 20วิ (Auto-Hold สีเหลืองและสีแดง) + ฟอร์มพิกัด + นาฬิกาสด + นับถอยหลัง + รีเฟรช -->
       <div class="flex items-center justify-between lg:justify-end gap-1 sm:gap-2">
 
         <!-- ปุ่ม Auto สลับหน้าทุก 20 วินาที -->
         <button
           type="button"
           id="auto-rotate-btn"
-          title="เปิด/ปิด การสลับหน้าแสดงผลอัตโนมัติทุก 20 วินาที"
-          aria-pressed="false"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border transition cursor-pointer shrink-0"
+          title="เปิด/ปิด การสลับหน้าแสดงผลอัตโนมัติทุก 20 วินาที (ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวังสีเหลืองและระดับอันตรายสีแดง)"
+          aria-pressed="true"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 shadow-sm shadow-cyan-500/10 transition cursor-pointer shrink-0"
         >
-          <span id="auto-rotate-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
-          <span id="auto-rotate-label" class="whitespace-nowrap">Auto สลับหน้า 20วิ</span>
-          <span id="auto-rotate-badge" class="font-mono tabular-nums px-1 py-0.2 rounded bg-slate-800 text-slate-400">ปิด</span>
+          <span id="auto-rotate-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
+          <span id="auto-rotate-label" class="whitespace-nowrap">Auto สลับหน้า</span>
+          <span id="auto-rotate-badge" class="font-mono tabular-nums px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 font-bold">20s</span>
         </button>
 
         <!-- ฟอร์มกรอกและคัดลอกพิกัด -->
@@ -251,7 +251,7 @@
         <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">☔</span>
       </div>
 
-      <!-- KPI 4: ฝนสะสม 24 ชม. (เสี่ยงน้ำขัง/ถนนลื่น) -->
+      <!-- KPI 4: ฝนสะสม 24 ชม. -->
       <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
         <div class="min-w-0">
           <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">🌊 ฝนสะสม 24ชม.</div>
@@ -261,7 +261,7 @@
         <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">💧</span>
       </div>
 
-      <!-- KPI 5: ลม & ลมกระโชก (รถบรรทุกปูน/งานที่สูง) -->
+      <!-- KPI 5: ลม & ลมกระโชก -->
       <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
         <div class="min-w-0">
           <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">💨 ลม/กระโชก</div>
@@ -484,7 +484,9 @@
         product: 'ecmwf',
         preset: 'monsoon',
         mobileTab: 'radar',
-        autoRotateEnabled: false,
+        autoRotateEnabled: true, // เปิดโหมด Auto ตั้งแต่ครั้งแรกที่โหลดหน้าเว็บ
+        isRadarHold: false, // ล็อกหน้าเรดาร์อัตโนมัติตั้งแต่ระดับเฝ้าระวัง (สีเหลือง) และระดับอันตราย (สีแดง)
+        holdTier: null, // 'amber' | 'red' | null
         autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
         lastSuccessTime: null,
@@ -608,7 +610,7 @@
         setTimeout(() => {
           radarLoader.classList.add('hidden');
         }, 200);
-        radarBadgeStatus.textContent = 'WINDY TH • พร้อม';
+        radarBadgeStatus.textContent = state.isRadarHold ? 'WINDY TH • ล็อกเรดาร์' : 'WINDY TH • พร้อม';
       }
 
       function showRadarLoaderWithFallback() {
@@ -628,11 +630,30 @@
         radarBadgeStatus.textContent = 'WINDY TH • เปิดแท็บใหม่';
       });
 
-      // อัปเดต UI ปุ่ม Auto สลับหน้า 20 วินาที และไฮไลต์แผงที่โฟกัสบน TV/Desktop
+      // อัปเดต UI ปุ่ม Auto สลับหน้า 20 วินาที (รองรับ Auto-Hold ทั้งระดับเฝ้าระวังสีเหลือง และระดับอันตรายสีแดง)
       function updateAutoRotateUI() {
         const isDesktopTV = window.innerWidth >= 1024;
+        const baseCardClass = 'rounded-xl sm:rounded-2xl bg-telemetry-panel border transition-all duration-300 flex flex-col overflow-hidden';
+        const activeRingClass = 'border-cyan-400/75 ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/10';
+        const dangerRingClass = 'border-rose-500/90 ring-2 ring-rose-500/50 shadow-lg shadow-rose-500/20';
+        const amberRingClass = 'border-amber-400/90 ring-2 ring-amber-400/45 shadow-lg shadow-amber-500/15';
+        const normalBorderClass = 'border-telemetry-border';
 
-        if (state.autoRotateEnabled) {
+        if (state.autoRotateEnabled && state.isRadarHold) {
+          const isRed = state.holdTier === 'red';
+          autoRotateBtn.setAttribute('aria-pressed', 'true');
+          autoRotateBtn.className = isRed
+            ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border border-rose-400/60 shadow-sm shadow-rose-500/20 transition cursor-pointer shrink-0'
+            : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/60 shadow-sm shadow-amber-500/15 transition cursor-pointer shrink-0';
+          autoRotateDot.className = isRed
+            ? 'w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0'
+            : 'w-2 h-2 rounded-full bg-amber-300 animate-ping shrink-0';
+          autoRotateLabel.textContent = isRed ? 'ล็อกเรดาร์ (อันตราย)' : 'ล็อกเรดาร์ (เฝ้าระวัง)';
+          autoRotateBadge.className = isRed
+            ? 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-rose-500 text-white font-bold'
+            : 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 font-bold';
+          autoRotateBadge.textContent = 'HOLD';
+        } else if (state.autoRotateEnabled) {
           autoRotateBtn.setAttribute('aria-pressed', 'true');
           autoRotateBtn.className =
             'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 shadow-sm shadow-cyan-500/10 transition cursor-pointer shrink-0';
@@ -650,11 +671,12 @@
           autoRotateBadge.textContent = 'ปิด';
         }
 
-        const baseCardClass = 'rounded-xl sm:rounded-2xl bg-telemetry-panel border transition-all duration-300 flex flex-col overflow-hidden';
-        const activeRingClass = 'border-cyan-400/75 ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/10';
-        const normalBorderClass = 'border-telemetry-border';
-
-        if (isDesktopTV && state.autoRotateEnabled) {
+        if (isDesktopTV && state.autoRotateEnabled && state.isRadarHold) {
+          const radarHighlight = state.holdTier === 'red' ? dangerRingClass : amberRingClass;
+          panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-1.5 sm:p-2.5 gap-1.5 ${baseCardClass} ${radarHighlight}`;
+          panelChart.className = `flex-1 lg:flex-initial lg:h-[46%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${normalBorderClass}`;
+          panelForecast.className = `flex-1 lg:flex-initial lg:h-[54%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${normalBorderClass}`;
+        } else if (isDesktopTV && state.autoRotateEnabled) {
           panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-1.5 sm:p-2.5 gap-1.5 ${baseCardClass} ${
             state.mobileTab === 'radar' ? activeRingClass : normalBorderClass
           }`;
@@ -724,8 +746,12 @@
         state.autoRotateEnabled = !state.autoRotateEnabled;
         state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
         updateAutoRotateUI();
-        if (state.autoRotateEnabled) {
-          setDetailStrip('🔄 เปิดโหมด Auto สลับหน้าทุก 20 วินาที (เรดาร์ → กราฟ 24 ชม. → เตือนเดินทางโรงงานปูนซิเมนต์ 7 วัน)');
+        if (state.autoRotateEnabled && state.isRadarHold) {
+          applyMobileTabView('radar', false);
+          const lvlLabel = state.holdTier === 'red' ? 'ระดับอันตราย (สีแดง)' : 'ระดับเฝ้าระวัง (สีเหลือง)';
+          setDetailStrip(`🔒 โหมด Auto เปิดอยู่ — ขณะนี้อยู่ใน${lvlLabel} จึงล็อกค้างที่หน้าเรดาร์อัตโนมัติ`);
+        } else if (state.autoRotateEnabled) {
+          setDetailStrip('🔄 เปิดโหมด Auto สลับหน้าทุก 20 วินาที (ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวังสีเหลืองและสีแดง)');
         } else {
           setDetailStrip('⏸️ ปิดโหมด Auto สลับหน้าอัตโนมัติแล้ว');
         }
@@ -736,13 +762,13 @@
       });
 
       panelRadar.addEventListener('click', () => {
-        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('radar', true);
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled && !state.isRadarHold) applyMobileTabView('radar', true);
       });
       panelChart.addEventListener('click', () => {
-        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('chart', true);
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled && !state.isRadarHold) applyMobileTabView('chart', true);
       });
       panelForecast.addEventListener('click', () => {
-        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('forecast', true);
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled && !state.isRadarHold) applyMobileTabView('forecast', true);
       });
 
       window.addEventListener('resize', () => applyMobileTabView(state.mobileTab, false));
@@ -1072,6 +1098,11 @@
           alerts.push('มีหมอก/ทัศนวิสัยต่ำ เปิดไฟหน้าและขับขี่ด้วยความระมัดระวังบนเส้นทางไปโรงงาน');
         }
 
+        // ระบบ Auto-Hold: ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวัง (สีเหลือง) และระดับอันตราย (สีแดง)
+        const wasHold = state.isRadarHold;
+        state.isRadarHold = (tier === 'red' || tier === 'amber');
+        state.holdTier = state.isRadarHold ? tier : null;
+
         const advisorySummaryTag = document.getElementById('advisory-summary-tag');
         if (tier === 'red') {
           alertStatusPill.className =
@@ -1080,6 +1111,18 @@
           alertPillText.textContent = `เตือนเดินทาง: ${alerts[0]}`;
           advisorySummaryTag.className = 'text-[10px] font-mono text-rose-300 bg-rose-500/20 border border-rose-400/40 px-1.5 py-0.5 rounded';
           advisorySummaryTag.textContent = 'ระวังหนัก/เผื่อเวลา';
+
+          if (state.autoRotateEnabled) {
+            if (state.overlay !== 'radar') {
+              state.overlay = 'radar';
+              state.preset = 'monsoon';
+              syncRadar();
+            }
+            applyMobileTabView('radar', true);
+            radarBadgeStatus.textContent = 'WINDY TH • ล็อกเรดาร์ (อันตราย)';
+          } else {
+            updateAutoRotateUI();
+          }
         } else if (tier === 'amber') {
           alertStatusPill.className =
             'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition cursor-pointer shrink-0';
@@ -1087,6 +1130,18 @@
           alertPillText.textContent = `เตือนเดินทาง: ${alerts[0]}`;
           advisorySummaryTag.className = 'text-[10px] font-mono text-amber-300 bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 rounded';
           advisorySummaryTag.textContent = 'ถนนลื่น/เผื่อเวลา';
+
+          if (state.autoRotateEnabled) {
+            if (state.overlay !== 'radar') {
+              state.overlay = 'radar';
+              state.preset = 'monsoon';
+              syncRadar();
+            }
+            applyMobileTabView('radar', true);
+            radarBadgeStatus.textContent = 'WINDY TH • ล็อกเรดาร์ (เฝ้าระวัง)';
+          } else {
+            updateAutoRotateUI();
+          }
         } else {
           alertStatusPill.className =
             'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition cursor-pointer shrink-0';
@@ -1094,13 +1149,30 @@
           alertPillText.textContent = 'เดินทางไปโรงงานปูนซิเมนต์: สะดวก';
           advisorySummaryTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-1.5 py-0.5 rounded';
           advisorySummaryTag.textContent = 'เดินทางสะดวก';
+
+          if (wasHold) {
+            state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
+            radarBadgeStatus.textContent = 'WINDY TH • พร้อม';
+          }
+          updateAutoRotateUI();
         }
+
+        const holdNote =
+          state.isRadarHold && state.autoRotateEnabled
+            ? state.holdTier === 'red'
+              ? ' [🚨 ล็อกหน้าเรดาร์อัตโนมัติ: ระดับอันตราย]'
+              : ' [⚠️ ล็อกหน้าเรดาร์อัตโนมัติ: ระดับเฝ้าระวัง]'
+            : '';
 
         state.latestAlertDetail =
           alerts.length > 0
-            ? `[${tier.toUpperCase()}] ${alerts.join(' • ')}`
+            ? `[${tier.toUpperCase()}]${holdNote} ${alerts.join(' • ')}`
             : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ปกติ ลม ${windNow} กม./ชม. โอกาสฝน 3 ชม. ${pop3h}% ทัศนวิสัยชัดเจน`;
         alertDetailText.textContent = state.latestAlertDetail;
+
+        if (state.isRadarHold && state.autoRotateEnabled) {
+          setDetailStrip(state.latestAlertDetail, false);
+        }
 
         draw24HourChart(hTimes, hTemps, hPop, hPrecip);
         drawSevenDayCommuteList(daily);
@@ -1338,11 +1410,11 @@
         fetchWeatherData();
       });
 
-      // ตัวจับเวลาทุก 1 วินาที: นาฬิกาสด + Auto สลับหน้า 20 วิ + รีเฟรช API 10 นาที + เตือนข้อมูลเก่า 30 นาที
+      // ตัวจับเวลาทุก 1 วินาที: นาฬิกาสด + Auto สลับหน้า 20 วิ (หยุดเมื่อ isRadarHold สีเหลืองหรือสีแดง) + รีเฟรช API 10 นาที + เตือนข้อมูลเก่า 30 นาที
       setInterval(() => {
         updateLiveClockNow();
 
-        if (state.autoRotateEnabled) {
+        if (state.autoRotateEnabled && !state.isRadarHold) {
           state.autoRotateCountdown -= 1;
           if (state.autoRotateCountdown <= 0) {
             state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
@@ -1370,10 +1442,12 @@
         }
       }, 1000);
 
-      // เริ่มต้นระบบทันทีเมื่อโหลดหน้าเสร็จ
+      // เริ่มต้นระบบทันทีเมื่อโหลดหน้าเสร็จ (เปิดโหมด Auto อัตโนมัติตั้งแต่ครั้งแรก)
       window.addEventListener('DOMContentLoaded', () => {
         updateLiveClockNow();
+        updateAutoRotateUI();
         applyMobileTabView('radar');
+        setDetailStrip('🔄 โหมด Auto เปิดอัตโนมัติตั้งแต่เริ่มต้น (ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวังสีเหลืองและระดับอันตรายสีแดง)');
         syncRadar();
         fetchWeatherData();
       });
