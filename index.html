@@ -3,36 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>เรดาร์ตรวจอากาศ Windy ภาษาไทย | 8.101862, 99.676831</title>
+  <title>พยากรณ์ 7 วัน & แจ้งเตือนเดินทางทำงานโรงงานปูนซิเมนต์ | 8.101862, 99.676831</title>
 
-  <!-- โหลดฟอนต์ Inter และ Noto Sans Thai เพื่อการอ่านภาษาไทยและตัวเลขที่ชัดเจน -->
+  <!-- โหลดฟอนต์ Prompt และ JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap"
     rel="stylesheet"
   />
 
-  <!-- โหลด Tailwind CSS สำหรับจัดวางและออกแบบสไตล์โทนมืด -->
+  <!-- โหลด Tailwind CSS และ Chart.js -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans Thai"', 'Inter', 'system-ui', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['Prompt', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
-            station: {
-              bg: '#070b14',
-              panel: '#0e1626',
-              card: '#131f35',
-              border: '#1e2f4d',
-              accent: '#38bdf8',
-              accentHover: '#0ea5e9',
-              radar: '#22d3ee',
+            telemetry: {
+              bg: '#060a12',
+              panel: '#0d1422',
+              card: '#121c2e',
+              cardHover: '#17243b',
+              border: '#1f2e47',
+              cyan: '#22d3ee',
+              sky: '#38bdf8',
             },
           },
         },
@@ -41,56 +43,37 @@
   </script>
 
   <style>
-    /* ปรับแต่งแถบเลื่อนและพื้นผิวสถานีตรวจอากาศ */
+    /* ล็อกความสูงเต็มหน้าจอ 100dvh และห้ามเลื่อนหน้าหลัก (Zero Vertical Page Scroll) */
     html, body {
-      background-color: #070b14;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #060a12;
       color: #f1f5f9;
-      overflow-x: hidden;
     }
 
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
 
-    /* โหมดประหยัดทรัพยากรบน TV / ลดแอนิเมชันต่อเนื่อง */
-    body.tv-eco-mode .radar-pulse::before,
-    body.tv-eco-mode .animate-spin {
-      animation: none !important;
+    @keyframes live-pulse {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      75% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
     }
 
-    body.tv-eco-mode header,
-    body.tv-eco-mode #iframe-loading,
-    body.tv-eco-mode #embed-fallback-notice {
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-
-    /* เอฟเฟกต์จุดสถานะเรดาร์ทำงาน */
-    @keyframes pulse-ring {
-      0% {
-        transform: scale(0.85);
-        opacity: 0.9;
-      }
-      70% {
-        transform: scale(1.8);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(1.8);
-        opacity: 0;
-      }
-    }
-
-    .radar-pulse::before {
+    .live-dot::before {
       content: '';
       position: absolute;
       inset: 0;
       border-radius: 9999px;
       background-color: #22d3ee;
-      animation: pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      animation: live-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
     }
 
-    /* แถบเลื่อนแนวนอนนุ่มนวลบนมือถือ */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -98,356 +81,385 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: rgba(13, 20, 34, 0.6);
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-station-bg text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200 tv-eco-mode">
+<body class="h-dvh w-full overflow-hidden flex flex-col bg-telemetry-bg text-slate-100 antialiased select-none sm:select-auto">
 
-  <!-- ส่วนหัวด้านบน (Top Header Bar) -->
-  <header class="sticky top-0 z-30 border-b border-station-border bg-station-panel/95 backdrop-blur-md">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-      <!-- โลโก้และชื่อสถานี -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-400 shrink-0">
-          <span class="relative flex h-2.5 w-2.5 radar-pulse">
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-400"></span>
-          </span>
-          <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 00-9 9c0 4.97 4.03 9 9 9a9 9 0 009-9" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7a5 5 0 00-5 5c0 2.76 2.24 5 5 5a5 5 0 005-5" />
-            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l6.36-6.36" />
-          </svg>
-        </div>
+  <!-- 1. แถบควบคุมด้านบน (Top Control Bar) -->
+  <header class="shrink-0 z-30 border-b border-telemetry-border bg-telemetry-panel/95 backdrop-blur-md px-2 sm:px-4 py-1.5 sm:py-2">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 sm:gap-2">
 
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">
-              ระบบเรดาร์ตรวจอากาศ Windy (ภาษาไทย)
-            </h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-              ECMWF • ประหยัดจอ TV
-            </span>
-            <span id="last-sync-badge" class="text-[11px] font-mono tabular-nums text-slate-400">
-              อัปเดตล่าสุด: -
+      <!-- แถวที่ 1: ชื่อระบบ + ป้ายสถานะ API ชัดเจน + ป้ายแจ้งเตือนเดินทางทำงานโรงงานปูนซิเมนต์ -->
+      <div class="flex items-center justify-between lg:justify-start gap-1.5 sm:gap-2 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div class="relative flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 shrink-0">
+            <span class="relative flex h-2 w-2 live-dot">
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
             </span>
           </div>
-          <p class="text-xs text-slate-400 truncate">
-            ติดตามกลุ่มฝน พายุ ทิศทางลม และเมฆ • ไม่รีเฟรชอัตโนมัติถี่จนเกินไป • หน่วย กม./ชม. และ °C
-          </p>
+          <div class="min-w-0 leading-tight">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-xs sm:text-sm 2xl:text-base font-bold text-white truncate">
+                เดินทางโรงงานปูนซิเมนต์ • อ.บางขัน
+              </h1>
+              <!-- ป้ายสถานะ API ชัดเจน -->
+              <span
+                id="api-status-badge"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 shrink-0"
+              >
+                <span id="api-health-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span>
+                <span id="api-status-text">กำลังซิงค์ API...</span>
+              </span>
+            </div>
+            <p class="hidden lg:block text-[10px] 2xl:text-xs text-slate-400 truncate">
+              เฝ้าระวังเส้นทางไป-กลับโรงงานปูนซิเมนต์ พยากรณ์ 7 วัน &amp; เรดาร์สด (อัปเดตทุก 10 นาที)
+            </p>
+          </div>
         </div>
+
+        <!-- ป้ายสถานะแจ้งเตือนเดินทางทำงานโรงงานปูนซิเมนต์ 3 ระดับ (เขียว / เหลือง / แดง) -->
+        <button
+          type="button"
+          id="alert-status-pill"
+          title="คลิกเพื่อดูรายละเอียดคำแนะนำการเดินทางและเข้ากะโรงงานปูนซิเมนต์"
+          class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 transition cursor-pointer shrink-0"
+        >
+          <span id="alert-pill-icon">⏳</span>
+          <span id="alert-pill-text" class="truncate max-w-[140px] sm:max-w-[290px] 2xl:max-w-[440px]">กำลังวิเคราะห์เส้นทาง...</span>
+        </button>
       </div>
 
-      <!-- ป้ายข้อมูลพิกัดปัจจุบัน + ปุ่มคัดลอก + ปุ่มเปิดเว็บ Windy โดยตรง -->
-      <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-        <div
-          id="coord-badge"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-station-card border border-station-border text-xs sm:text-sm font-mono tabular-nums text-sky-300"
-          title="พิกัดละติจูดและลองจิจูดปัจจุบัน"
+      <!-- แถวที่ 2: ปุ่ม Auto สลับหน้า 20วิ + ฟอร์มพิกัด + นาฬิกาสด + นับถอยหลัง + รีเฟรช -->
+      <div class="flex items-center justify-between lg:justify-end gap-1 sm:gap-2">
+
+        <!-- ปุ่ม Auto สลับหน้าทุก 20 วินาที -->
+        <button
+          type="button"
+          id="auto-rotate-btn"
+          title="เปิด/ปิด การสลับหน้าแสดงผลอัตโนมัติทุก 20 วินาที"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border transition cursor-pointer shrink-0"
         >
-          <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
-            <circle cx="12" cy="11" r="3" />
-          </svg>
-          <span id="current-coords-text">8.101862, 99.676831</span>
+          <span id="auto-rotate-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+          <span id="auto-rotate-label" class="whitespace-nowrap">Auto สลับหน้า 20วิ</span>
+          <span id="auto-rotate-badge" class="font-mono tabular-nums px-1 py-0.2 rounded bg-slate-800 text-slate-400">ปิด</span>
+        </button>
+
+        <!-- ฟอร์มกรอกและคัดลอกพิกัด -->
+        <form id="coord-form" class="flex items-center gap-1 bg-telemetry-card border border-telemetry-border rounded-lg px-1 py-0.5 min-w-0 flex-1 sm:flex-initial">
+          <label for="coord-input" class="sr-only">พิกัดละติจูดและลองจิจูด</label>
+          <input
+            type="text"
+            id="coord-input"
+            value="8.101862, 99.676831"
+            class="w-full sm:w-40 2xl:w-44 bg-transparent px-1 py-0.5 text-[10px] sm:text-xs font-mono tabular-nums text-cyan-200 focus:outline-none min-w-0"
+          />
+          <button
+            type="submit"
+            class="px-1.5 sm:px-2 py-0.5 rounded bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-[10px] sm:text-xs transition cursor-pointer shrink-0"
+          >
+            อัปเดต
+          </button>
           <button
             type="button"
-            id="copy-coords-btn"
-            class="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 text-sky-200 border border-sky-400/30 transition text-xs font-sans font-medium cursor-pointer"
-            aria-label="คัดลอกพิกัดปัจจุบัน"
+            id="copy-coord-btn"
+            class="px-1.5 sm:px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-[10px] sm:text-xs transition cursor-pointer shrink-0"
           >
-            <svg id="copy-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            <span id="copy-coord-label">คัดลอก</span>
+          </button>
+        </form>
+
+        <!-- นาฬิกาสด + นับถอยหลัง 10 นาที + ปุ่มรีเฟรชทันที -->
+        <div class="flex items-center gap-1 sm:gap-1.5 bg-telemetry-card border border-telemetry-border rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono tabular-nums shrink-0">
+          <span id="live-clock" class="font-semibold text-white">00:00:00</span>
+          <span class="text-slate-600">|</span>
+          <span id="refresh-countdown" class="text-cyan-300" title="รีเฟรชอัตโนมัติทุก 10 นาที">10:00</span>
+          <button
+            type="button"
+            id="manual-refresh-btn"
+            title="ดึงข้อมูลพยากรณ์และเรดาร์ใหม่ทันที"
+            aria-label="รีเฟรชข้อมูลทันที"
+            class="p-0.5 rounded hover:bg-slate-800 active:scale-95 text-cyan-300 transition cursor-pointer"
+          >
+            <svg id="refresh-spin-icon" class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            <span id="copy-label">คัดลอก</span>
           </button>
         </div>
+      </div>
+    </div>
 
-        <a
-          id="external-windy-link"
-          href="https://www.windy.com/?8.102,99.677,9"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-station-card hover:bg-slate-800 active:scale-95 border border-station-border text-xs sm:text-sm font-medium text-slate-200 transition shrink-0"
+    <!-- แถบข้อความแจ้งเตือนรายละเอียดการเดินทางโรงงานปูนซิเมนต์ / API / Error -->
+    <div id="alert-detail-strip" class="hidden mt-1 pt-1 border-t border-telemetry-border/80 flex items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-200">
+      <div id="alert-detail-text" class="truncate"></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          id="retry-api-btn"
+          class="hidden px-2 py-0.5 rounded bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/40 text-rose-200 font-semibold cursor-pointer"
         >
-          <span>เปิด Windy.com</span>
-          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7m0 0v7m0-7L10 14" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5v14h14v-5" />
-          </svg>
-        </a>
+          ลองดึง API ใหม่
+        </button>
+        <button type="button" id="close-alert-strip" class="text-slate-400 hover:text-white px-1 cursor-pointer" aria-label="ปิด">✕</button>
       </div>
     </div>
   </header>
 
-  <!-- กล่องข้อความแจ้งเตือนสถานะ / คัดลอกสำเร็จ / คำแนะนำ -->
-  <div id="toast-banner" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 pt-2.5">
-    <div id="toast-inner" class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm">
-      <div class="flex items-center gap-2">
-        <span id="toast-icon"></span>
-        <span id="toast-message"></span>
-      </div>
-      <button
-        type="button"
-        id="toast-close"
-        class="text-slate-400 hover:text-white px-1.5 py-0.5 rounded-md cursor-pointer"
-        aria-label="ปิดข้อความแจ้งเตือน"
-      >
-        ✕
-      </button>
-    </div>
-  </div>
+  <!-- 2. แถบ KPI แบบกะทัดรัด 6 ช่อง สำหรับการเดินทางและทำงานโรงงานปูนซิเมนต์ -->
+  <section aria-label="สรุปค่าสภาพอากาศสำคัญสำหรับการเดินทางไปโรงงานปูนซิเมนต์" class="shrink-0 px-2 sm:px-4 pt-1 sm:pt-2">
+    <div class="grid grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2">
 
-  <!-- แผงควบคุมหลัก (Main Control Bar) -->
-  <section class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3 space-y-3">
-    <div class="rounded-2xl bg-station-panel border border-station-border p-3 sm:p-4 shadow-xl space-y-3">
-
-      <!-- แถวที่ 1: สลับเลเยอร์แผนที่ + ปรับระดับการซูม + ตั้งค่ารอบอัปเดต + ปุ่มรีเฟรช -->
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-
-        <!-- ปุ่มสลับเลเยอร์ -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 shrink-0">
-            เลเยอร์ตรวจอากาศ:
-          </span>
-          <div id="layer-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0" role="group" aria-label="เลือกเลเยอร์แผนที่">
-            <button
-              type="button"
-              data-layer="radar"
-              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20"
-            >
-              <span>🌧️</span>
-              <span>เรดาร์ฝน/พายุ</span>
-            </button>
-            <button
-              type="button"
-              data-layer="wind"
-              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
-            >
-              <span>💨</span>
-              <span>ลม</span>
-            </button>
-            <button
-              type="button"
-              data-layer="temp"
-              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
-            >
-              <span>🌡️</span>
-              <span>อุณหภูมิ</span>
-            </button>
-            <button
-              type="button"
-              data-layer="clouds"
-              class="layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border"
-            >
-              <span>☁️</span>
-              <span>เมฆ</span>
-            </button>
-          </div>
+      <!-- KPI 1: อุณหภูมิ -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">🌡️ อุณหภูมิ</div>
+          <div id="kpi-temp" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-white leading-tight">--.-°C</div>
+          <div id="kpi-feels" class="text-[9px] sm:text-[10px] text-slate-400 font-mono tabular-nums truncate">รู้สึก --.-°C</div>
         </div>
-
-        <!-- ปุ่มปรับระดับการซูม + รอบอัปเดต + โหมดภาษา + รีเฟรช -->
-        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
-
-          <!-- ปรับซูม -->
-          <div class="flex items-center gap-1 bg-station-card border border-station-border rounded-xl p-1">
-            <button
-              type="button"
-              id="zoom-out-btn"
-              class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 active:scale-95 text-slate-200 font-bold transition cursor-pointer"
-              title="ซูมออก"
-              aria-label="ซูมออก"
-            >
-              −
-            </button>
-            <span id="zoom-display" class="px-2.5 text-xs sm:text-sm font-mono tabular-nums text-sky-300 font-semibold">
-              ซูม: 9
-            </span>
-            <button
-              type="button"
-              id="zoom-in-btn"
-              class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-800 active:scale-95 text-slate-200 font-bold transition cursor-pointer"
-              title="ซูมเข้า"
-              aria-label="ซูมเข้า"
-            >
-              +
-            </button>
-          </div>
-
-          <!-- ตั้งค่ารอบการอัปเดตอัตโนมัติ (ค่าเริ่มต้น: ปิด เพื่อไม่ให้โหลดซ้ำบ่อย) -->
-          <select
-            id="refresh-interval-select"
-            aria-label="รอบการอัปเดตอัตโนมัติ"
-            class="px-3 py-2 rounded-xl bg-station-card border border-station-border text-xs sm:text-sm text-emerald-300 font-medium focus:outline-none focus:border-sky-400 cursor-pointer"
-          >
-            <option value="0" selected>อัปเดตอัตโนมัติ: ปิด (ประหยัดจอ)</option>
-            <option value="900000">อัปเดตทุก 15 นาที</option>
-            <option value="1800000">อัปเดตทุก 30 นาที</option>
-            <option value="3600000">อัปเดตทุก 1 ชั่วโมง</option>
-          </select>
-
-          <!-- ปุ่มสลับโหมดประหยัดจอ TV -->
-          <button
-            type="button"
-            id="tv-eco-btn"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-medium transition cursor-pointer"
-            title="ลดแอนิเมชันและเบลอพื้นหลังเพื่อถนอมเครื่อง TV"
-          >
-            <span>📺 โหมด TV: เปิด</span>
-          </button>
-
-          <!-- ตัวเลือกโหมดพารามิเตอร์ภาษาไทย -->
-          <select
-            id="lang-mode-select"
-            aria-label="โหมดพารามิเตอร์ภาษาไทย"
-            class="px-3 py-2 rounded-xl bg-station-card border border-station-border text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-400 cursor-pointer"
-          >
-            <option value="th-param" selected>ภาษาไทย (lang=th + หน่วยไทย)</option>
-            <option value="th-locale">ภาษาไทย (th-TH + °C / กม./ชม.)</option>
-          </select>
-
-          <!-- ปุ่มรีเฟรช / กลับไปยังพิกัดตั้งต้น -->
-          <button
-            type="button"
-            id="reset-home-btn"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-medium transition cursor-pointer"
-          >
-            <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>รีเฟรช / กลับพิกัดตั้งต้น</span>
-          </button>
-        </div>
+        <span id="kpi-wmo-icon" class="text-sm sm:text-xl shrink-0">🌤️</span>
       </div>
 
-      <!-- แถวที่ 2: ช่องกรอกพิกัดใหม่เพื่อเปลี่ยนตำแหน่งได้จริง -->
-      <form id="coord-form" class="pt-2.5 border-t border-station-border/80 flex flex-col md:flex-row md:items-end gap-2.5">
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="lat-input" class="block text-xs text-slate-400 mb-1">
-              ละติจูด (Latitude: -90 ถึง 90)
-            </label>
-            <input
-              type="text"
-              id="lat-input"
-              name="lat"
-              value="8.101862"
-              inputmode="decimal"
-              placeholder="เช่น 8.101862"
-              class="w-full px-3 py-2 rounded-xl bg-station-card border border-station-border focus:border-sky-400 focus:outline-none text-sm font-mono tabular-nums text-white placeholder-slate-500"
-            />
-          </div>
-          <div>
-            <label for="lon-input" class="block text-xs text-slate-400 mb-1">
-              ลองจิจูด (Longitude: -180 ถึง 180)
-            </label>
-            <input
-              type="text"
-              id="lon-input"
-              name="lon"
-              value="99.676831"
-              inputmode="decimal"
-              placeholder="เช่น 99.676831"
-              class="w-full px-3 py-2 rounded-xl bg-station-card border border-station-border focus:border-sky-400 focus:outline-none text-sm font-mono tabular-nums text-white placeholder-slate-500"
-            />
-          </div>
+      <!-- KPI 2: ความชื้น & ความกดอากาศ -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">💧 ความชื้น</div>
+          <div id="kpi-humidity" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-cyan-300 leading-tight">--%</div>
+          <div id="kpi-pressure" class="text-[9px] sm:text-[10px] text-slate-400 font-mono tabular-nums truncate">---- hPa</div>
         </div>
+        <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">💦</span>
+      </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="submit"
-            class="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-sm transition cursor-pointer shadow-md shadow-sky-500/20"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 0 0111 5a6 0 016 6z" />
-            </svg>
-            <span>ไปที่พิกัดนี้</span>
-          </button>
+      <!-- KPI 3: ฝนบนเส้นทาง & โอกาสฝน 3 ชม. -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">🛣️ ฝนเส้นทาง/3ชม.</div>
+          <div id="kpi-rain-now" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-sky-300 leading-tight">--.- <span class="text-[9px] sm:text-[10px] font-normal text-slate-400">มม.</span></div>
+          <div id="kpi-pop-3h" class="text-[9px] sm:text-[10px] text-cyan-300/90 font-mono tabular-nums truncate">โอกาส: --%</div>
         </div>
-      </form>
+        <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">☔</span>
+      </div>
+
+      <!-- KPI 4: ฝนสะสม 24 ชม. (เสี่ยงน้ำขัง/ถนนลื่น) -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">🌊 ฝนสะสม 24ชม.</div>
+          <div id="kpi-rain-24h" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-indigo-300 leading-tight">--.- <span class="text-[9px] sm:text-[10px] font-normal text-slate-400">มม.</span></div>
+          <div id="kpi-rain-past" class="text-[9px] sm:text-[10px] text-slate-400 font-mono tabular-nums truncate">เก่า: --.- มม.</div>
+        </div>
+        <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">💧</span>
+      </div>
+
+      <!-- KPI 5: ลม & ลมกระโชก (รถบรรทุกปูน/งานที่สูง) -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">💨 ลม/กระโชก</div>
+          <div id="kpi-wind" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-teal-300 leading-tight">-- <span class="text-[9px] sm:text-[10px] font-normal text-slate-400">กม./ชม.</span></div>
+          <div id="kpi-gust" class="text-[9px] sm:text-[10px] text-rose-300/90 font-mono tabular-nums truncate">กระโชก: --</div>
+        </div>
+        <span id="kpi-wind-dir" class="text-[9px] sm:text-[10px] font-mono px-1 py-0.5 rounded bg-slate-800 text-teal-200 shrink-0">--</span>
+      </div>
+
+      <!-- KPI 6: CAPE พายุ & UV -->
+      <div class="rounded-lg sm:rounded-xl bg-telemetry-card border border-telemetry-border px-2 py-1 sm:px-2.5 sm:py-1.5 2xl:py-2 flex items-center justify-between gap-1">
+        <div class="min-w-0">
+          <div class="text-[9px] sm:text-[10px] 2xl:text-xs text-slate-400 truncate">⚡ CAPE &amp; UV</div>
+          <div id="kpi-cape" class="text-xs sm:text-base 2xl:text-xl font-bold font-mono tabular-nums text-amber-300 leading-tight">---- <span class="text-[9px] sm:text-[10px] font-normal text-slate-400">J/kg</span></div>
+          <div id="kpi-uv" class="text-[9px] sm:text-[10px] text-slate-400 font-mono tabular-nums truncate">UV: -.-</div>
+        </div>
+        <span class="hidden sm:inline text-base sm:text-lg shrink-0 opacity-80">☀️</span>
+      </div>
+
     </div>
   </section>
 
-  <!-- พื้นที่แสดงแผนที่เรดาร์ Windy แบบเต็มความกว้าง -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 pb-5 flex flex-col">
-    <div class="relative flex-1 min-h-[62vh] sm:min-h-[68vh] lg:min-h-[72vh] rounded-2xl overflow-hidden border border-station-border bg-station-panel shadow-2xl">
-
-      <!-- หน้าต่างโหลดข้อมูล (Loading Overlay) -->
-      <div
-        id="iframe-loading"
-        class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-station-panel/90 backdrop-blur-sm px-4 text-center transition-opacity duration-300"
+  <!-- แถบปุ่มสลับมุมมองบนหน้าจอมือถือ (< 1024px) -->
+  <nav aria-label="สลับมุมมองบนมือถือ" class="lg:hidden shrink-0 px-2 pt-1.5">
+    <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-telemetry-panel border border-telemetry-border">
+      <button
+        type="button"
+        data-mobile-tab="radar"
+        class="mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 shadow-sm transition cursor-pointer truncate"
       >
-        <div class="w-12 h-12 rounded-full border-4 border-sky-500/25 border-t-sky-400 animate-spin mb-3"></div>
-        <p class="text-sm sm:text-base font-medium text-slate-200">
-          กำลังโหลดแผนที่เรดาร์จาก Windy...
-        </p>
-        <p id="loading-detail" class="text-xs text-slate-400 mt-1 font-mono tabular-nums">
-          พิกัด 8.101862, 99.676831 • ซูม 9
-        </p>
-      </div>
-
-      <!-- กล่องแจ้งเตือนเมื่อโหลดนานหรือถูกบล็อกการฝังในบางสภาพแวดล้อม -->
-      <div
-        id="embed-fallback-notice"
-        class="hidden absolute bottom-3 left-3 right-3 z-20 rounded-xl bg-amber-950/95 border border-amber-500/50 backdrop-blur-md p-3 sm:p-4 shadow-xl"
+        📡 เรดาร์สด Windy
+      </button>
+      <button
+        type="button"
+        data-mobile-tab="chart"
+        class="mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-telemetry-card transition cursor-pointer truncate"
       >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1 text-xs sm:text-sm text-amber-100">
-            <p class="font-semibold text-amber-300">
-              ⚠️ หากแผนที่ Windy โหลดช้าหรือถูกบล็อกการฝังในเบราว์เซอร์/เครือข่ายนี้
-            </p>
-            <p class="text-amber-100/90">
-              สามารถเปิดดูเรดาร์ที่พิกัดปัจจุบันได้โดยตรงบนเว็บไซต์ Windy ในแท็บใหม่ทันที
-            </p>
+        📈 กราฟ 24 ชม.
+      </button>
+      <button
+        type="button"
+        data-mobile-tab="forecast"
+        class="mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-telemetry-card transition cursor-pointer truncate"
+      >
+        🏭 เตือนเดินทาง 7 วัน
+      </button>
+    </div>
+  </nav>
+
+  <!-- 3. พื้นที่ทำงานหลักแบบเต็มความสูงจอเดียว (Full-Height Single-Screen Workspace) -->
+  <main class="flex-1 min-h-0 px-2 sm:px-4 py-1.5 sm:py-2 overflow-hidden">
+    <div class="h-full w-full flex flex-col lg:grid lg:grid-cols-12 gap-2 sm:gap-2.5 min-h-0">
+
+      <!-- ฝั่งซ้าย (TV: 7 คอลัมน์ / มือถือ: แท็บเรดาร์เต็มสูง): เรดาร์ Windy ภาษาไทย -->
+      <section
+        id="panel-radar"
+        class="lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 rounded-xl sm:rounded-2xl bg-telemetry-panel border border-telemetry-border p-1.5 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden transition-all duration-300"
+      >
+
+        <!-- แถวควบคุม: โหมดฤดูกาล + Layer + Model + ซูม -->
+        <div class="shrink-0 flex flex-col gap-1">
+          <!-- โหมดตามฤดูกาล & Layer -->
+          <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="โหมดตามฤดูกาล">
+              <button type="button" data-preset="monsoon" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0">
+                🌧️ ฤดูฝน
+              </button>
+              <button type="button" data-preset="summer_storm" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
+                ⛈️ พายุฤดูร้อน
+              </button>
+              <button type="button" data-preset="winter" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
+                ❄️ ฤดูหนาว
+              </button>
+              <button type="button" data-preset="hot" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
+                ☀️ ฤดูร้อน
+              </button>
+            </div>
+
+            <!-- สลับ Layer -->
+            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="เลเยอร์แผนที่">
+              <button type="button" data-layer="radar" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-slate-950 cursor-pointer">เรดาร์</button>
+              <button type="button" data-layer="wind" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">ลม</button>
+              <button type="button" data-layer="gust" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">กระโชก</button>
+              <button type="button" data-layer="temp" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">อุณหภูมิ</button>
+              <button type="button" data-layer="clouds" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">เมฆ</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              id="retry-iframe-btn"
-              class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer"
-            >
-              ลองโหลดใหม่
-            </button>
+
+          <!-- แถวควบคุม Model + ซูม +/- + ปุ่มเปิด Windy แท็บใหม่ -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-400 truncate min-w-0">
+              <span id="radar-badge-status" class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-mono shrink-0">WINDY TH</span>
+              <span id="radar-status-label" class="truncate font-mono">8.101862, 99.676831 • ECMWF • Z9</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select
+                id="model-select"
+                aria-label="เลือกโมเดลพยากรณ์"
+                class="px-1.5 py-0.5 rounded-md bg-telemetry-card border border-telemetry-border text-[10px] sm:text-[11px] font-mono text-sky-300 focus:outline-none cursor-pointer"
+              >
+                <option value="ecmwf" selected>ECMWF</option>
+                <option value="gfs">GFS</option>
+                <option value="icon">ICON</option>
+              </select>
+
+              <div class="flex items-center bg-telemetry-card border border-telemetry-border rounded-md">
+                <button type="button" id="zoom-out-btn" class="px-2 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer" title="ซูมออก">−</button>
+                <span id="zoom-val" class="px-1.5 text-[10px] sm:text-[11px] font-mono tabular-nums text-cyan-300">9</span>
+                <button type="button" id="zoom-in-btn" class="px-2 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer" title="ซูมเข้า">+</button>
+              </div>
+
+              <a
+                id="open-windy-direct-btn"
+                href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,9"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[10px] sm:text-[11px] font-semibold text-sky-200 transition shrink-0"
+                title="เปิดเรดาร์ Windy ในแท็บใหม่หากเบราว์เซอร์บล็อก iframe"
+              >
+                เปิด Windy ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- กรอบแผนที่ Windy ขยายเต็มพื้นที่ที่เหลือทั้งหมด -->
+        <div class="relative flex-1 min-h-0 w-full rounded-lg sm:rounded-xl overflow-hidden border border-telemetry-border bg-telemetry-bg">
+          <!-- หน้าโหลดเรดาร์พร้อมตัวกันค้างอัตโนมัติ 3.5 วินาที -->
+          <div id="radar-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-telemetry-panel/90 backdrop-blur-sm text-xs text-slate-200 p-4 text-center transition-opacity duration-200">
+            <div class="flex items-center mb-2">
+              <span class="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin mr-2"></span>
+              <span class="font-medium">กำลังโหลดเรดาร์ Windy ภาษาไทย...</span>
+            </div>
+            <p class="text-[11px] text-slate-400 max-w-xs">
+              ระบบจะเปิดหน้าแผนที่อัตโนมัติใน 3.5 วินาที หากเปิดผ่านแอปแชตแล้วแผนที่ไม่แสดง ให้กดปุ่มด้านล่าง
+            </p>
             <a
-              id="fallback-direct-link"
-              href="https://www.windy.com/?8.102,99.677,9"
+              id="loader-direct-windy-link"
+              href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,9"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold transition"
+              class="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs shadow transition"
             >
-              <span>เปิด Windy.com</span>
+              <span>เปิดเรดาร์ Windy เต็มจอในแท็บใหม่</span>
               <span>↗</span>
             </a>
           </div>
+
+          <iframe
+            id="windy-iframe"
+            title="เรดาร์ตรวจอากาศ Windy ภาษาไทย"
+            class="w-full h-full border-0 block"
+            loading="eager"
+            allow="geolocation"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
         </div>
-      </div>
+      </section>
 
-      <!-- Windy Embed Iframe -->
-      <iframe
-        id="windy-iframe"
-        title="แผนที่เรดาร์ตรวจอากาศ Windy"
-        class="w-full h-full min-h-[62vh] sm:min-h-[68vh] lg:min-h-[72vh] border-0 block"
-        loading="eager"
-        allow="geolocation"
-        referrerpolicy="no-referrer-when-downgrade"
-      ></iframe>
-    </div>
+      <!-- ฝั่งขวา (TV: 5 คอลัมน์แสดงกราฟ + แจ้งเตือนเดินทางโรงงานปูนซิเมนต์ 7 วันพร้อมกัน / มือถือ: สลับแสดงทีละแผงเต็มความสูง) -->
+      <section
+        id="panel-right-wrapper"
+        class="hidden lg:flex lg:col-span-5 flex-1 lg:flex-initial h-full min-h-0 flex-col gap-2 overflow-hidden"
+      >
 
-    <!-- แถบข้อมูล URL พารามิเตอร์ที่สร้างขึ้น (เพื่อความโปร่งใสและการตรวจสอบ) -->
-    <div class="mt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400 px-1">
-      <div class="truncate">
-        <span class="text-slate-500">URL ที่ใช้งาน:</span>
-        <code id="active-url-preview" class="text-sky-300/90 font-mono break-all"></code>
-      </div>
-      <div class="flex items-center gap-3 shrink-0">
-        <button
-          type="button"
-          id="toggle-fallback-tip-btn"
-          class="text-sky-400 hover:text-sky-300 underline underline-offset-2 cursor-pointer"
+        <!-- กราฟพยากรณ์ 24 ชั่วโมง (Chart.js) -->
+        <div
+          id="panel-chart"
+          class="flex-1 lg:flex-initial lg:h-[46%] min-h-0 rounded-xl sm:rounded-2xl bg-telemetry-panel border border-telemetry-border p-2 sm:p-2.5 flex flex-col overflow-hidden transition-all duration-300"
         >
-          แสดง/ซ่อนตัวช่วยเมื่อถูกบล็อก
-        </button>
-      </div>
+          <div class="shrink-0 flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs sm:text-sm font-semibold text-white">แนวโน้ม 24 ชม. (ฝน / โอกาสฝน / อุณหภูมิ)</span>
+            <span class="text-[10px] font-mono text-sky-300 bg-sky-500/15 border border-sky-400/30 px-1.5 py-0.5 rounded">24H</span>
+          </div>
+          <div class="relative flex-1 min-h-0 w-full">
+            <canvas id="forecast24Chart"></canvas>
+          </div>
+        </div>
+
+        <!-- แผงพยากรณ์ 7 วัน: การแจ้งเตือนคนเดินทางทำงานโรงงานปูนซิเมนต์ -->
+        <div
+          id="panel-forecast"
+          class="flex-1 lg:flex-initial lg:h-[54%] min-h-0 rounded-xl sm:rounded-2xl bg-telemetry-panel border border-telemetry-border p-2 sm:p-2.5 flex flex-col overflow-hidden transition-all duration-300"
+        >
+          <div class="shrink-0 flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs sm:text-sm font-semibold text-white">🏭 พยากรณ์ 7 วัน • แจ้งเตือนเดินทางโรงงานปูนซิเมนต์</span>
+            <span id="advisory-summary-tag" class="text-[10px] font-mono text-sky-300 bg-sky-500/15 border border-sky-400/30 px-1.5 py-0.5 rounded">
+              กำลังประเมิน...
+            </span>
+          </div>
+          <div id="seven-day-compact-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll divide-y divide-telemetry-border/60 pr-0.5 text-[11px] sm:text-xs">
+            <div class="py-3 text-center text-slate-400">กำลังดึงข้อมูลพยากรณ์ 7 วันสำหรับเส้นทางโรงงานปูนซิเมนต์...</div>
+          </div>
+        </div>
+
+      </section>
+
     </div>
   </main>
 
@@ -455,443 +467,915 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'windy_station_prefs_v1';
+      // ค่าตั้งต้นของพิกัด (อ.บางขัน จ.นครศรีธรรมราช) และตัวจับเวลา
+      const DEFAULT_COORDS = { lat: 8.101862, lon: 99.676831 };
+      const REFRESH_INTERVAL_SEC = 600; // รีเฟรชข้อมูล API อัตโนมัติทุก 10 นาที
+      const AUTO_ROTATE_INTERVAL_SEC = 20; // สลับหน้าอัตโนมัติทุก 20 วินาที
+      const RADAR_OVERLAY_TIMEOUT_MS = 3500; // กันค้าง: ซ่อนหน้าโหลดเรดาร์ภายใน 3.5 วินาทีเสมอ
+      const API_FETCH_TIMEOUT_MS = 12000; // ตัดการรอ API หากเกิน 12 วินาที
+      const STALE_THRESHOLD_MS = 30 * 60 * 1000; // เตือนข้อมูลเก่าเกิน 30 นาที
+      const ROTATE_SEQUENCE = ['radar', 'chart', 'forecast'];
 
-      // พิกัดตั้งต้น (ละติจูด 8.101862, ลองจิจูด 99.676831, ซูม 9)
-      const DEFAULT_STATE = {
-        lat: 8.101862,
-        lon: 99.676831,
+      const state = {
+        lat: DEFAULT_COORDS.lat,
+        lon: DEFAULT_COORDS.lon,
         zoom: 9,
         overlay: 'radar',
-        langMode: 'th-param',
-        refreshIntervalMs: 0, // 0 = ไม่รีเฟรชอัตโนมัติถี่จนเกินไป
-        tvEcoMode: true,
+        product: 'ecmwf',
+        preset: 'monsoon',
+        mobileTab: 'radar',
+        autoRotateEnabled: false,
+        autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
+        countdown: REFRESH_INTERVAL_SEC,
+        lastSuccessTime: null,
+        chart24: null,
+        latestAlertDetail: 'กำลังเชื่อมต่อ Open-Meteo API...',
       };
 
-      const MIN_ZOOM = 3;
-      const MAX_ZOOM = 18;
+      let radarFallbackTimer = null;
+      let activeAbortController = null;
 
-      let state = loadSavedState();
-      let loadWatchdogTimer = null;
-      let autoRefreshTimer = null;
+      // อ้างอิง DOM
+      const apiStatusBadge = document.getElementById('api-status-badge');
+      const apiHealthDot = document.getElementById('api-health-dot');
+      const apiStatusText = document.getElementById('api-status-text');
 
-      // อ้างอิงองค์ประกอบ DOM
-      const iframeEl = document.getElementById('windy-iframe');
-      const loadingEl = document.getElementById('iframe-loading');
-      const loadingDetailEl = document.getElementById('loading-detail');
-      const fallbackNoticeEl = document.getElementById('embed-fallback-notice');
-      const currentCoordsTextEl = document.getElementById('current-coords-text');
-      const lastSyncBadgeEl = document.getElementById('last-sync-badge');
-      const zoomDisplayEl = document.getElementById('zoom-display');
-      const latInputEl = document.getElementById('lat-input');
-      const lonInputEl = document.getElementById('lon-input');
-      const coordFormEl = document.getElementById('coord-form');
-      const copyCoordsBtnEl = document.getElementById('copy-coords-btn');
-      const copyLabelEl = document.getElementById('copy-label');
-      const externalWindyLinkEl = document.getElementById('external-windy-link');
-      const fallbackDirectLinkEl = document.getElementById('fallback-direct-link');
-      const activeUrlPreviewEl = document.getElementById('active-url-preview');
-      const zoomInBtnEl = document.getElementById('zoom-in-btn');
-      const zoomOutBtnEl = document.getElementById('zoom-out-btn');
-      const resetHomeBtnEl = document.getElementById('reset-home-btn');
-      const refreshIntervalSelectEl = document.getElementById('refresh-interval-select');
-      const tvEcoBtnEl = document.getElementById('tv-eco-btn');
-      const langModeSelectEl = document.getElementById('lang-mode-select');
-      const retryIframeBtnEl = document.getElementById('retry-iframe-btn');
-      const toggleFallbackTipBtnEl = document.getElementById('toggle-fallback-tip-btn');
-      const layerButtonsEl = document.querySelectorAll('.layer-btn');
+      const autoRotateBtn = document.getElementById('auto-rotate-btn');
+      const autoRotateDot = document.getElementById('auto-rotate-dot');
+      const autoRotateLabel = document.getElementById('auto-rotate-label');
+      const autoRotateBadge = document.getElementById('auto-rotate-badge');
 
-      const toastBannerEl = document.getElementById('toast-banner');
-      const toastInnerEl = document.getElementById('toast-inner');
-      const toastIconEl = document.getElementById('toast-icon');
-      const toastMessageEl = document.getElementById('toast-message');
-      const toastCloseEl = document.getElementById('toast-close');
-      let toastTimeout = null;
+      const coordForm = document.getElementById('coord-form');
+      const coordInput = document.getElementById('coord-input');
+      const copyCoordBtn = document.getElementById('copy-coord-btn');
+      const copyCoordLabel = document.getElementById('copy-coord-label');
+      const liveClockEl = document.getElementById('live-clock');
+      const refreshCountdownEl = document.getElementById('refresh-countdown');
+      const manualRefreshBtn = document.getElementById('manual-refresh-btn');
+      const refreshSpinIcon = document.getElementById('refresh-spin-icon');
 
-      function loadSavedState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { ...DEFAULT_STATE };
-          const parsed = JSON.parse(raw);
-          return {
-            lat: Number.isFinite(Number(parsed.lat)) ? Number(parsed.lat) : DEFAULT_STATE.lat,
-            lon: Number.isFinite(Number(parsed.lon)) ? Number(parsed.lon) : DEFAULT_STATE.lon,
-            zoom: Number.isFinite(Number(parsed.zoom)) ? Number(parsed.zoom) : DEFAULT_STATE.zoom,
-            overlay: parsed.overlay || DEFAULT_STATE.overlay,
-            langMode: parsed.langMode || DEFAULT_STATE.langMode,
-            refreshIntervalMs: Number.isFinite(Number(parsed.refreshIntervalMs))
-              ? Number(parsed.refreshIntervalMs)
-              : DEFAULT_STATE.refreshIntervalMs,
-            tvEcoMode: typeof parsed.tvEcoMode === 'boolean' ? parsed.tvEcoMode : DEFAULT_STATE.tvEcoMode,
-          };
-        } catch (_) {
-          return { ...DEFAULT_STATE };
-        }
-      }
+      const alertStatusPill = document.getElementById('alert-status-pill');
+      const alertPillIcon = document.getElementById('alert-pill-icon');
+      const alertPillText = document.getElementById('alert-pill-text');
+      const alertDetailStrip = document.getElementById('alert-detail-strip');
+      const alertDetailText = document.getElementById('alert-detail-text');
+      const retryApiBtn = document.getElementById('retry-api-btn');
+      const closeAlertStrip = document.getElementById('close-alert-strip');
 
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
+      const windyIframe = document.getElementById('windy-iframe');
+      const radarLoader = document.getElementById('radar-loader');
+      const radarBadgeStatus = document.getElementById('radar-badge-status');
+      const radarStatusLabel = document.getElementById('radar-status-label');
+      const openWindyDirectBtn = document.getElementById('open-windy-direct-btn');
+      const loaderDirectWindyLink = document.getElementById('loader-direct-windy-link');
+      const modelSelect = document.getElementById('model-select');
+      const zoomValEl = document.getElementById('zoom-val');
+      const zoomInBtn = document.getElementById('zoom-in-btn');
+      const zoomOutBtn = document.getElementById('zoom-out-btn');
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      const layerBtns = document.querySelectorAll('.layer-btn');
+      const mobileTabBtns = document.querySelectorAll('.mobile-tab-btn');
 
-      function applyTvEcoUi() {
-        document.body.classList.toggle('tv-eco-mode', !!state.tvEcoMode);
-        if (tvEcoBtnEl) {
-          tvEcoBtnEl.innerHTML = state.tvEcoMode
-            ? '<span>📺 โหมด TV: เปิด</span>'
-            : '<span>✨ โหมด TV: ปิด</span>';
-        }
-      }
+      const panelRadar = document.getElementById('panel-radar');
+      const panelRightWrapper = document.getElementById('panel-right-wrapper');
+      const panelChart = document.getElementById('panel-chart');
+      const panelForecast = document.getElementById('panel-forecast');
 
-      function scheduleAutoRefresh() {
-        if (autoRefreshTimer) {
-          clearInterval(autoRefreshTimer);
-          autoRefreshTimer = null;
-        }
-        const ms = Number(state.refreshIntervalMs) || 0;
-        if (ms > 0) {
-          autoRefreshTimer = setInterval(() => {
-            if (!document.hidden) {
-              syncAndLoadMap({ forceReload: true, notifyMessage: 'อัปเดตข้อมูลเรดาร์ Windy ตามรอบที่ตั้งไว้' });
-            }
-          }, ms);
-        }
-      }
-
-      function stampLastSync() {
-        if (!lastSyncBadgeEl) return;
-        const nowStr = new Date().toLocaleTimeString('th-TH', {
+      // อัปเดตนาฬิกาปัจจุบันทันที
+      function updateLiveClockNow() {
+        liveClockEl.textContent = new Date().toLocaleTimeString('th-TH', {
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
         });
-        lastSyncBadgeEl.textContent = `อัปเดตล่าสุด: ${nowStr}`;
       }
 
-      function showToast(message, type = 'info') {
-        if (!toastBannerEl || !toastInnerEl || !toastMessageEl) return;
-
-        const styles = {
-          info: 'bg-sky-950/90 border-sky-500/40 text-sky-100',
-          success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100',
-          warning: 'bg-amber-950/90 border-amber-500/40 text-amber-100',
-          error: 'bg-rose-950/90 border-rose-500/40 text-rose-100',
-        };
-
-        const icons = {
-          info: 'ℹ️',
-          success: '✅',
-          warning: '⚠️',
-          error: '⛔',
-        };
-
-        toastInnerEl.className =
-          'flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm shadow-lg ' +
-          (styles[type] || styles.info);
-        toastIconEl.textContent = icons[type] || icons.info;
-        toastMessageEl.textContent = message;
-        toastBannerEl.classList.remove('hidden');
-
-        if (toastTimeout) clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          toastBannerEl.classList.add('hidden');
-        }, 4500);
-      }
-
-      function formatCoord(val) {
-        return Number(val).toFixed(6).replace(/\.?0+$/, (match) => (match.includes('.') ? '' : match));
-      }
-
-      function buildWindyEmbedUrl(cfg) {
-        const params = new URLSearchParams();
-
-        params.set('lat', Number(cfg.lat).toFixed(6));
-        params.set('lon', Number(cfg.lon).toFixed(6));
-        params.set('zoom', String(cfg.zoom));
-        params.set('level', 'surface');
-        params.set('overlay', cfg.overlay);
-        params.set('product', 'ecmwf');
-        params.set('menu', '');
-        params.set('message', '');
-        params.set('marker', 'true');
-        params.set('calendar', 'now');
-        params.set('pressure', 'true');
-        params.set('type', 'map');
-        params.set('location', 'coordinates');
-        params.set('detail', '');
-        params.set('metricWind', 'km/h');
-        params.set('metricTemp', '°C');
-        params.set('radarRange', '-1');
-
-        if (cfg.langMode === 'th-locale') {
-          params.set('lang', 'th-TH');
-          params.set('locale', 'th-TH');
+      // อัปเดตป้ายสถานะสุขภาพ API อย่างชัดเจน
+      function setApiBadgeStatus(status, labelText) {
+        apiStatusText.textContent = labelText;
+        if (status === 'loading') {
+          apiStatusBadge.className =
+            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 shrink-0';
+          apiHealthDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping';
+        } else if (status === 'ok') {
+          apiStatusBadge.className =
+            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0';
+          apiHealthDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        } else if (status === 'stale') {
+          apiStatusBadge.className =
+            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0';
+          apiHealthDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
         } else {
-          params.set('lang', 'th');
+          apiStatusBadge.className =
+            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/40 shrink-0';
+          apiHealthDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        }
+      }
+
+      // แสดงแถบรายละเอียดแจ้งเตือนด้านบน
+      function setDetailStrip(msg, showRetry = false) {
+        state.latestAlertDetail = msg;
+        alertDetailText.textContent = msg;
+        if (showRetry) {
+          retryApiBtn.classList.remove('hidden');
+        } else {
+          retryApiBtn.classList.add('hidden');
+        }
+        alertDetailStrip.classList.remove('hidden');
+      }
+
+      alertStatusPill.addEventListener('click', () => {
+        alertDetailText.textContent = state.latestAlertDetail;
+        alertDetailStrip.classList.toggle('hidden');
+      });
+
+      closeAlertStrip.addEventListener('click', () => {
+        alertDetailStrip.classList.add('hidden');
+      });
+
+      retryApiBtn.addEventListener('click', () => {
+        state.countdown = REFRESH_INTERVAL_SEC;
+        fetchWeatherData();
+      });
+
+      // ซ่อนหน้าต่างโหลดเรดาร์ทันที (ป้องกันการค้างบน In-App Browser)
+      function hideRadarLoader() {
+        if (radarFallbackTimer) {
+          clearTimeout(radarFallbackTimer);
+          radarFallbackTimer = null;
+        }
+        radarLoader.style.opacity = '0';
+        setTimeout(() => {
+          radarLoader.classList.add('hidden');
+        }, 200);
+        radarBadgeStatus.textContent = 'WINDY TH • พร้อม';
+      }
+
+      function showRadarLoaderWithFallback() {
+        if (radarFallbackTimer) clearTimeout(radarFallbackTimer);
+        radarBadgeStatus.textContent = 'WINDY TH • โหลด...';
+        radarLoader.classList.remove('hidden');
+        radarLoader.style.opacity = '1';
+
+        radarFallbackTimer = setTimeout(() => {
+          hideRadarLoader();
+        }, RADAR_OVERLAY_TIMEOUT_MS);
+      }
+
+      windyIframe.addEventListener('load', hideRadarLoader);
+      windyIframe.addEventListener('error', () => {
+        hideRadarLoader();
+        radarBadgeStatus.textContent = 'WINDY TH • เปิดแท็บใหม่';
+      });
+
+      // อัปเดต UI ปุ่ม Auto สลับหน้า 20 วินาที และไฮไลต์แผงที่โฟกัสบน TV/Desktop
+      function updateAutoRotateUI() {
+        const isDesktopTV = window.innerWidth >= 1024;
+
+        if (state.autoRotateEnabled) {
+          autoRotateBtn.setAttribute('aria-pressed', 'true');
+          autoRotateBtn.className =
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 shadow-sm shadow-cyan-500/10 transition cursor-pointer shrink-0';
+          autoRotateDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0';
+          autoRotateLabel.textContent = 'Auto สลับหน้า';
+          autoRotateBadge.className = 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-cyan-500 text-slate-950 font-bold';
+          autoRotateBadge.textContent = `${state.autoRotateCountdown}s`;
+        } else {
+          autoRotateBtn.setAttribute('aria-pressed', 'false');
+          autoRotateBtn.className =
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border transition cursor-pointer shrink-0';
+          autoRotateDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
+          autoRotateLabel.textContent = 'Auto สลับหน้า 20วิ';
+          autoRotateBadge.className = 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-slate-800 text-slate-400';
+          autoRotateBadge.textContent = 'ปิด';
         }
 
-        return `https://embed.windy.com/embed.html?${params.toString()}`;
+        const baseCardClass = 'rounded-xl sm:rounded-2xl bg-telemetry-panel border transition-all duration-300 flex flex-col overflow-hidden';
+        const activeRingClass = 'border-cyan-400/75 ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/10';
+        const normalBorderClass = 'border-telemetry-border';
+
+        if (isDesktopTV && state.autoRotateEnabled) {
+          panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-1.5 sm:p-2.5 gap-1.5 ${baseCardClass} ${
+            state.mobileTab === 'radar' ? activeRingClass : normalBorderClass
+          }`;
+          panelChart.className = `flex-1 lg:flex-initial lg:h-[46%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${
+            state.mobileTab === 'chart' ? activeRingClass : normalBorderClass
+          }`;
+          panelForecast.className = `flex-1 lg:flex-initial lg:h-[54%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${
+            state.mobileTab === 'forecast' ? activeRingClass : normalBorderClass
+          }`;
+        } else {
+          panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-1.5 sm:p-2.5 gap-1.5 ${baseCardClass} ${normalBorderClass}`;
+          panelChart.className = `flex-1 lg:flex-initial lg:h-[46%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${normalBorderClass}`;
+          panelForecast.className = `flex-1 lg:flex-initial lg:h-[54%] min-h-0 p-2 sm:p-2.5 ${baseCardClass} ${normalBorderClass}`;
+        }
       }
 
-      function buildDirectWindyUrl(cfg) {
-        const latShort = Number(cfg.lat).toFixed(3);
-        const lonShort = Number(cfg.lon).toFixed(3);
-        return `https://www.windy.com/${cfg.overlay}/${latShort}/${lonShort}?${cfg.overlay},${Number(cfg.lat).toFixed(4)},${Number(cfg.lon).toFixed(4)},${cfg.zoom}`;
-      }
+      // จัดการการสลับแท็บมุมมองบนหน้าจอมือถือ (< 1024px) และโฟกัสแผงบน TV (>= 1024px)
+      function applyMobileTabView(tabName, resetTimer = false) {
+        state.mobileTab = tabName;
+        if (resetTimer && state.autoRotateEnabled) {
+          state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
+        }
+        const isDesktopTV = window.innerWidth >= 1024;
 
-      function updateLayerButtonsUI() {
-        layerButtonsEl.forEach((btn) => {
-          const isActive = btn.getAttribute('data-layer') === state.overlay;
-          if (isActive) {
-            btn.className =
-              'layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0 bg-sky-500 text-slate-950 shadow-md shadow-sky-500/25';
-          } else {
-            btn.className =
-              'layer-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer shrink-0 bg-station-card hover:bg-slate-800 text-slate-200 border border-station-border';
-          }
+        mobileTabBtns.forEach((btn) => {
+          const isActive = btn.dataset.mobileTab === tabName;
+          btn.className = isActive
+            ? 'mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 shadow-sm transition cursor-pointer truncate'
+            : 'mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-telemetry-card transition cursor-pointer truncate';
         });
-      }
 
-      function syncAndLoadMap(options = {}) {
-        const { forceReload = false, notifyMessage = '' } = options;
+        updateAutoRotateUI();
 
-        saveState();
-        applyTvEcoUi();
-
-        const coordDisplay = `${formatCoord(state.lat)}, ${formatCoord(state.lon)}`;
-        currentCoordsTextEl.textContent = coordDisplay;
-        zoomDisplayEl.textContent = `ซูม: ${state.zoom}`;
-        latInputEl.value = formatCoord(state.lat);
-        lonInputEl.value = formatCoord(state.lon);
-        langModeSelectEl.value = state.langMode;
-        if (refreshIntervalSelectEl) {
-          refreshIntervalSelectEl.value = String(state.refreshIntervalMs || 0);
-        }
-
-        updateLayerButtonsUI();
-
-        const embedUrl = buildWindyEmbedUrl(state);
-        const directUrl = buildDirectWindyUrl(state);
-
-        externalWindyLinkEl.href = directUrl;
-        fallbackDirectLinkEl.href = directUrl;
-        activeUrlPreviewEl.textContent = embedUrl;
-
-        if (notifyMessage) {
-          showToast(notifyMessage, 'info');
-        }
-
-        // หาก URL ไม่เปลี่ยนและไม่ได้สั่งบังคับโหลดซ้ำ ให้คง iframe เดิมไว้เพื่อลดการโหลดซ้ำ
-        if (!forceReload && iframeEl.getAttribute('src') === embedUrl) {
+        if (isDesktopTV) {
+          panelRadar.classList.remove('hidden');
+          panelRightWrapper.classList.remove('hidden');
+          panelRightWrapper.classList.add('flex');
+          panelChart.classList.remove('hidden');
+          panelForecast.classList.remove('hidden');
+          if (state.chart24) state.chart24.resize();
           return;
         }
 
-        loadingEl.classList.remove('hidden');
-        loadingEl.style.opacity = '1';
-        loadingDetailEl.textContent = `พิกัด ${coordDisplay} • เลเยอร์ ${state.overlay} • ซูม ${state.zoom}`;
-
-        if (loadWatchdogTimer) {
-          clearTimeout(loadWatchdogTimer);
-        }
-
-        loadWatchdogTimer = setTimeout(() => {
-          fallbackNoticeEl.classList.remove('hidden');
-        }, 8000);
-
-        try {
-          if (forceReload && iframeEl.getAttribute('src') === embedUrl) {
-            iframeEl.setAttribute('src', 'about:blank');
-            setTimeout(() => {
-              iframeEl.setAttribute('src', embedUrl);
-            }, 40);
-          } else {
-            iframeEl.setAttribute('src', embedUrl);
+        if (tabName === 'radar') {
+          panelRadar.classList.remove('hidden');
+          panelRightWrapper.classList.add('hidden');
+          panelRightWrapper.classList.remove('flex');
+        } else if (tabName === 'chart') {
+          panelRadar.classList.add('hidden');
+          panelRightWrapper.classList.remove('hidden');
+          panelRightWrapper.classList.add('flex');
+          panelChart.classList.remove('hidden');
+          panelForecast.classList.add('hidden');
+          if (state.chart24) {
+            requestAnimationFrame(() => state.chart24.resize());
           }
-        } catch (err) {
-          console.error('เกิดข้อผิดพลาดในการตั้งค่า URL ของ Windy iframe:', err);
-          loadingEl.classList.add('hidden');
-          fallbackNoticeEl.classList.remove('hidden');
-          showToast('ไม่สามารถโหลดแผนที่ฝังได้ กรุณาเปิดลิงก์ Windy.com ในแท็บใหม่', 'warning');
+        } else if (tabName === 'forecast') {
+          panelRadar.classList.add('hidden');
+          panelRightWrapper.classList.remove('hidden');
+          panelRightWrapper.classList.add('flex');
+          panelChart.classList.add('hidden');
+          panelForecast.classList.remove('hidden');
         }
       }
 
-      function parseCoordinates(rawLat, rawLon) {
-        const lat = Number(String(rawLat).trim());
-        const lon = Number(String(rawLon).trim());
-
-        if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-          return { ok: false, error: 'กรุณากรอกละติจูดให้ถูกต้องระหว่าง -90 ถึง 90' };
+      autoRotateBtn.addEventListener('click', () => {
+        state.autoRotateEnabled = !state.autoRotateEnabled;
+        state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
+        updateAutoRotateUI();
+        if (state.autoRotateEnabled) {
+          setDetailStrip('🔄 เปิดโหมด Auto สลับหน้าทุก 20 วินาที (เรดาร์ → กราฟ 24 ชม. → เตือนเดินทางโรงงานปูนซิเมนต์ 7 วัน)');
+        } else {
+          setDetailStrip('⏸️ ปิดโหมด Auto สลับหน้าอัตโนมัติแล้ว');
         }
-        if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
-          return { ok: false, error: 'กรุณากรอกลองจิจูดให้ถูกต้องระหว่าง -180 ถึง 180' };
+      });
+
+      mobileTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applyMobileTabView(btn.dataset.mobileTab, true));
+      });
+
+      panelRadar.addEventListener('click', () => {
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('radar', true);
+      });
+      panelChart.addEventListener('click', () => {
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('chart', true);
+      });
+      panelForecast.addEventListener('click', () => {
+        if (window.innerWidth >= 1024 && state.autoRotateEnabled) applyMobileTabView('forecast', true);
+      });
+
+      window.addEventListener('resize', () => applyMobileTabView(state.mobileTab, false));
+
+      // แยกและตรวจสอบค่าพิกัด
+      function parseCoords(raw) {
+        const parts = String(raw).trim().split(/[\s,]+/).filter(Boolean);
+        if (parts.length < 2) {
+          return { ok: false, msg: 'กรอกพิกัดรูปแบบ: ละติจูด, ลองจิจูด (เช่น 8.101862, 99.676831)' };
+        }
+        const lat = Number(parts[0]);
+        const lon = Number(parts[1]);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+          return { ok: false, msg: 'พิกัดอยู่นอกช่วงที่ถูกต้อง (Lat -90..90, Lon -180..180)' };
         }
         return { ok: true, lat, lon };
       }
 
-      iframeEl.addEventListener('load', () => {
-        if (!iframeEl.getAttribute('src') || iframeEl.getAttribute('src') === 'about:blank') return;
-        if (loadWatchdogTimer) {
-          clearTimeout(loadWatchdogTimer);
-          loadWatchdogTimer = null;
-        }
-        stampLastSync();
-        loadingEl.style.opacity = '0';
-        setTimeout(() => {
-          loadingEl.classList.add('hidden');
-        }, 250);
-      });
-
-      iframeEl.addEventListener('error', () => {
-        if (loadWatchdogTimer) {
-          clearTimeout(loadWatchdogTimer);
-          loadWatchdogTimer = null;
-        }
-        loadingEl.classList.add('hidden');
-        fallbackNoticeEl.classList.remove('hidden');
-        showToast('ตรวจพบปัญหาการโหลดแผนที่ Windy สามารถกดเปิด Windy.com ในแท็บใหม่ได้', 'warning');
-      });
-
-      layerButtonsEl.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const selectedLayer = btn.getAttribute('data-layer');
-          if (!selectedLayer) return;
-          state.overlay = selectedLayer;
-          syncAndLoadMap({ forceReload: false });
-        });
-      });
-
-      zoomInBtnEl.addEventListener('click', () => {
-        if (state.zoom >= MAX_ZOOM) {
-          showToast(`ระดับการซูมสูงสุดอยู่ที่ ${MAX_ZOOM}`, 'info');
-          return;
-        }
-        state.zoom += 1;
-        syncAndLoadMap({ forceReload: false });
-      });
-
-      zoomOutBtnEl.addEventListener('click', () => {
-        if (state.zoom <= MIN_ZOOM) {
-          showToast(`ระดับการซูมต่ำสุดอยู่ที่ ${MIN_ZOOM}`, 'info');
-          return;
-        }
-        state.zoom -= 1;
-        syncAndLoadMap({ forceReload: false });
-      });
-
-      if (refreshIntervalSelectEl) {
-        refreshIntervalSelectEl.addEventListener('change', (e) => {
-          state.refreshIntervalMs = Number(e.target.value) || 0;
-          saveState();
-          scheduleAutoRefresh();
-          const labelText = refreshIntervalSelectEl.options[refreshIntervalSelectEl.selectedIndex]?.text || '';
-          showToast(`ตั้งค่า "${labelText}" แล้ว`, 'info');
-        });
-      }
-
-      if (tvEcoBtnEl) {
-        tvEcoBtnEl.addEventListener('click', () => {
-          state.tvEcoMode = !state.tvEcoMode;
-          saveState();
-          applyTvEcoUi();
-          showToast(
-            state.tvEcoMode
-              ? 'เปิดโหมด TV (ลดแอนิเมชันและเบลอพื้นหลัง)'
-              : 'ปิดโหมด TV แล้ว',
-            'info'
-          );
-        });
-      }
-
-      resetHomeBtnEl.addEventListener('click', () => {
-        state = {
-          ...DEFAULT_STATE,
-          refreshIntervalMs: state.refreshIntervalMs,
-          tvEcoMode: state.tvEcoMode,
+      // แปลงรหัส WMO เป็นภาษาไทยและไอคอน
+      function wmoInfo(code) {
+        const table = {
+          0: { icon: '☀️', text: 'แจ่มใส' },
+          1: { icon: '🌤️', text: 'โปร่งใส' },
+          2: { icon: '⛅', text: 'เมฆบางส่วน' },
+          3: { icon: '☁️', text: 'เมฆมาก' },
+          45: { icon: '🌫️', text: 'มีหมอก/ทัศนวิสัยต่ำ' },
+          48: { icon: '🌫️', text: 'หมอกลงจัด/ทัศนวิสัยต่ำ' },
+          51: { icon: '🌦️', text: 'ฝนปรอย' },
+          53: { icon: '🌦️', text: 'ฝนปรอยกลาง' },
+          55: { icon: '🌧️', text: 'ฝนปรอยหนัก' },
+          61: { icon: '🌦️', text: 'ฝนเล็กน้อย' },
+          63: { icon: '🌧️', text: 'ฝนปานกลาง' },
+          65: { icon: '🌧️', text: 'ฝนหนัก' },
+          80: { icon: '🌦️', text: 'ฝนฟ้าคะนองเบา' },
+          81: { icon: '🌧️', text: 'ฝนฟ้าคะนองกลาง' },
+          82: { icon: '⛈️', text: 'ฝนหนักฉับพลัน' },
+          95: { icon: '⛈️', text: 'พายุฝนฟ้าคะนอง' },
+          96: { icon: '⛈️', text: 'พายุ/ลูกเห็บ' },
+          99: { icon: '⛈️', text: 'พายุรุนแรง' },
         };
-        syncAndLoadMap({
-          forceReload: true,
-          notifyMessage: 'รีเฟรชและกลับไปยังพิกัดตั้งต้น 8.101862, 99.676831 เรียบร้อยแล้ว',
-        });
-      });
+        return table[code] || { icon: '🌤️', text: 'แปรปรวน' };
+      }
 
-      langModeSelectEl.addEventListener('change', (e) => {
-        state.langMode = e.target.value;
-        syncAndLoadMap({ forceReload: false });
-      });
+      function windDirShort(deg) {
+        if (deg === null || deg === undefined || isNaN(deg)) return '--';
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        return dirs[Math.round(((deg % 360) / 45)) % 8];
+      }
 
-      coordFormEl.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const result = parseCoordinates(latInputEl.value, lonInputEl.value);
-        if (!result.ok) {
-          showToast(result.error, 'error');
-          return;
+      // ประเมินคำแนะนำการเดินทางไป-กลับโรงงานปูนซิเมนต์รายวัน
+      function evaluateCementCommuteDay(code, rain, pop, gust) {
+        const isStorm = [95, 96, 99].includes(code);
+        const isFog = [45, 48].includes(code);
+
+        if (rain >= 25 || gust > 35 || isStorm) {
+          if (isStorm) {
+            return {
+              badge: '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-medium">⛈️ พายุ/เผื่อเวลาเดินทาง</span>',
+              note: 'ระวังพายุฝนฟ้าคะนอง ลมกระโชก และน้ำท่วมขังเส้นทางเข้าโรงงาน',
+            };
+          }
+          if (gust > 35) {
+            return {
+              badge: '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-medium">💨 ลมแรง/ระวังรถใหญ่</span>',
+              note: 'ลมกระโชกแรง (>35 กม./ชม.) ขับขี่ระวังรถบรรทุกปูนและงานที่สูง',
+            };
+          }
+          return {
+            badge: '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-medium">🌊 ฝนหนัก/เผื่อเวลาเดินทาง</span>',
+            note: 'ฝนสะสมสูง เสี่ยงน้ำขังบนถนนและรถติดช่วงเข้า-ออกกะ ควรออกเดินทางก่อนเวลา',
+          };
         }
 
-        state.lat = result.lat;
-        state.lon = result.lon;
-        syncAndLoadMap({
-          forceReload: false,
-          notifyMessage: `ย้ายจุดศูนย์กลางเรดาร์ไปยังพิกัด ${formatCoord(state.lat)}, ${formatCoord(state.lon)}`,
-        });
-      });
+        if (rain >= 5 || pop >= 50 || gust > 22 || isFog) {
+          if (isFog) {
+            return {
+              badge: '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">🌫️ หมอก/เปิดไฟหน้า</span>',
+              note: 'ทัศนวิสัยลดลงช่วงเช้า-ค่ำ เปิดไฟหน้าและเว้นระยะห่างบนเส้นทางไปโรงงาน',
+            };
+          }
+          return {
+            badge: '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">🌦️ ถนนลื่น/เผื่อเวลา 15-30น.</span>',
+            note: 'มีโอกาสฝนตก/ลมแรงขึ้น ถนนลื่นและฝุ่นปูนเปียก ควรเผื่อเวลาเดินทางเข้ากะ',
+          };
+        }
 
-      copyCoordsBtnEl.addEventListener('click', async () => {
-        const textToCopy = `${formatCoord(state.lat)}, ${formatCoord(state.lon)}`;
-        let copied = false;
+        return {
+          badge: '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">✅ เดินทางสะดวก</span>',
+          note: 'เส้นทางแห้งและทัศนวิสัยดี เดินทางไป-กลับโรงงานปูนซิเมนต์ได้ตามปกติ',
+        };
+      }
+
+      // สร้าง URL ของ Windy Embed และ Direct Link ภาษาไทย
+      function buildWindyUrls() {
+        const q = new URLSearchParams({
+          lat: state.lat.toFixed(6),
+          lon: state.lon.toFixed(6),
+          zoom: String(state.zoom),
+          level: 'surface',
+          overlay: state.overlay,
+          product: state.product,
+          menu: '',
+          message: '',
+          marker: 'true',
+          calendar: 'now',
+          pressure: 'true',
+          type: 'map',
+          location: 'coordinates',
+          detail: '',
+          metricWind: 'km/h',
+          metricTemp: '°C',
+          radarRange: '-1',
+          lang: 'th',
+        });
+        const embedUrl = `https://embed.windy.com/embed.html?${q.toString()}`;
+        const directUrl = `https://www.windy.com/${state.overlay}/${state.lat.toFixed(3)}/${state.lon.toFixed(3)}?${state.overlay},${state.lat.toFixed(4)},${state.lon.toFixed(4)},${state.zoom}`;
+        return { embedUrl, directUrl };
+      }
+
+      // อัปเดต UI ปุ่มฤดูกาล, เลเยอร์, โมเดล, ซูม และโหลด Windy iframe
+      function syncRadar() {
+        zoomValEl.textContent = String(state.zoom);
+        modelSelect.value = state.product;
+        radarStatusLabel.textContent = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)} • ${state.product.toUpperCase()} • Z${state.zoom}`;
+
+        presetBtns.forEach((btn) => {
+          const active = btn.dataset.preset === state.preset;
+          btn.className = active
+            ? 'preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0'
+            : 'preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0';
+        });
+
+        layerBtns.forEach((btn) => {
+          const active = btn.dataset.layer === state.overlay;
+          btn.className = active
+            ? 'layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-slate-950 cursor-pointer shrink-0'
+            : 'layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer shrink-0';
+        });
+
+        const urls = buildWindyUrls();
+        openWindyDirectBtn.href = urls.directUrl;
+        loaderDirectWindyLink.href = urls.directUrl;
+
+        showRadarLoaderWithFallback();
+        windyIframe.src = urls.embedUrl;
+      }
+
+      // ดึงข้อมูลจาก Open-Meteo API พร้อม AbortController Timeout 12 วินาที
+      async function fetchWeatherData() {
+        if (activeAbortController) {
+          activeAbortController.abort();
+        }
+        activeAbortController = new AbortController();
+        const timeoutId = setTimeout(() => activeAbortController.abort(), API_FETCH_TIMEOUT_MS);
+
+        refreshSpinIcon.classList.add('animate-spin');
+        setApiBadgeStatus('loading', 'กำลังซิงค์ API...');
+
+        const params = new URLSearchParams({
+          latitude: state.lat.toFixed(6),
+          longitude: state.lon.toFixed(6),
+          timezone: 'Asia/Bangkok',
+          wind_speed_unit: 'kmh',
+          past_days: '1',
+          forecast_days: '7',
+          current: [
+            'temperature_2m',
+            'relative_humidity_2m',
+            'apparent_temperature',
+            'precipitation',
+            'weather_code',
+            'surface_pressure',
+            'wind_speed_10m',
+            'wind_direction_10m',
+            'wind_gusts_10m',
+          ].join(','),
+          hourly: [
+            'temperature_2m',
+            'precipitation_probability',
+            'precipitation',
+            'wind_speed_10m',
+            'wind_gusts_10m',
+            'cape',
+          ].join(','),
+          daily: [
+            'weather_code',
+            'temperature_2m_max',
+            'temperature_2m_min',
+            'precipitation_sum',
+            'precipitation_probability_max',
+            'wind_gusts_10m_max',
+            'uv_index_max',
+          ].join(','),
+        });
 
         try {
-          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            await navigator.clipboard.writeText(textToCopy);
-            copied = true;
+          const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`, {
+            signal: activeAbortController.signal,
+            cache: 'no-store',
+          });
+          clearTimeout(timeoutId);
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          state.lastSuccessTime = Date.now();
+
+          const syncTimeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+          setApiBadgeStatus('ok', `API ปกติ (${syncTimeStr})`);
+          retryApiBtn.classList.add('hidden');
+          renderTelemetry(data);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          const isTimeout = err && err.name === 'AbortError';
+          const reason = isTimeout ? 'หมดเวลาเชื่อมต่อ (Timeout > 12วิ)' : `เครือข่ายขัดข้อง (${err.message || 'Network Error'})`;
+          console.error('Open-Meteo API Error:', err);
+
+          setApiBadgeStatus('error', isTimeout ? 'API Timeout' : 'API ขัดข้อง');
+          alertStatusPill.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/50 transition cursor-pointer shrink-0';
+          alertPillIcon.textContent = '📡';
+          alertPillText.textContent = 'ดึงข้อมูลเส้นทางไม่สำเร็จ';
+
+          document.getElementById('seven-day-compact-list').innerHTML = `
+            <div class="py-4 px-2 text-center space-y-2">
+              <div class="text-rose-300 font-medium">⛔ ไม่สามารถดึงข้อมูลจาก Open-Meteo API ได้</div>
+              <div class="text-slate-400 text-[11px]">สาเหตุ: ${reason} • หากเปิดในแอปแชต กรุณาเปิดในเบราว์เซอร์หลัก (Chrome/Safari)</div>
+            </div>
+          `;
+
+          setDetailStrip(`⛔ ดึงข้อมูล Open-Meteo ไม่สำเร็จ: ${reason}`, true);
+        } finally {
+          refreshSpinIcon.classList.remove('animate-spin');
+        }
+      }
+
+      // ประมวลผลและแสดงผล KPI, การแจ้งเตือนเดินทางทำงานโรงงานปูนซิเมนต์, กราฟ 24 ชม. และ 7 วัน
+      function renderTelemetry(data) {
+        const cur = data.current || {};
+        const hourly = data.hourly || {};
+        const daily = data.daily || {};
+
+        const nowHourPrefix = (cur.time || '').slice(0, 13);
+        let idx = hourly.time ? hourly.time.findIndex((t) => t.startsWith(nowHourPrefix)) : -1;
+        if (idx < 0) idx = 24;
+
+        const pastRain = (hourly.precipitation || [])
+          .slice(Math.max(0, idx - 24), idx)
+          .reduce((a, b) => a + (Number(b) || 0), 0);
+
+        const hTimes = (hourly.time || []).slice(idx, idx + 24);
+        const hTemps = (hourly.temperature_2m || []).slice(idx, idx + 24);
+        const hPop = (hourly.precipitation_probability || []).slice(idx, idx + 24);
+        const hPrecip = (hourly.precipitation || []).slice(idx, idx + 24);
+        const hGust = (hourly.wind_gusts_10m || []).slice(idx, idx + 24);
+        const hCape = (hourly.cape || []).slice(idx, idx + 24);
+
+        const next24Rain = hPrecip.reduce((a, b) => a + (Number(b) || 0), 0);
+        const pop3h = Math.max(...hPop.slice(0, 3).map((v) => Number(v) || 0), 0);
+        const rain2h = Math.max(...hPrecip.slice(0, 2).map((v) => Number(v) || 0), 0);
+        const gust6h = Math.max(...hGust.slice(0, 6).map((v) => Number(v) || 0), 0);
+        const cape6h = Math.max(...hCape.slice(0, 6).map((v) => Number(v) || 0), 0);
+        const uvToday = Number((daily.uv_index_max || [])[1] ?? (daily.uv_index_max || [])[0] ?? 0);
+
+        const temp = Number(cur.temperature_2m) || 0;
+        const feels = Number(cur.apparent_temperature) || 0;
+        const hum = Number(cur.relative_humidity_2m) || 0;
+        const press = Math.round(Number(cur.surface_pressure) || 0);
+        const rainNow = Number(cur.precipitation) || 0;
+        const windNow = Math.round(Number(cur.wind_speed_10m) || 0);
+        const gustNow = Math.round(Number(cur.wind_gusts_10m) || 0);
+        const wmo = wmoInfo(cur.weather_code);
+
+        // อัปเดต 6 KPI Cards
+        document.getElementById('kpi-temp').textContent = `${temp.toFixed(1)}°C`;
+        document.getElementById('kpi-feels').textContent = `รู้สึก ${feels.toFixed(1)}°C`;
+        document.getElementById('kpi-wmo-icon').textContent = wmo.icon;
+
+        document.getElementById('kpi-humidity').textContent = `${hum}%`;
+        document.getElementById('kpi-pressure').textContent = `${press} hPa`;
+
+        document.getElementById('kpi-rain-now').innerHTML = `${rainNow.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">มม.</span>`;
+        document.getElementById('kpi-pop-3h').textContent = `โอกาสฝน 3ชม: ${pop3h}%`;
+
+        document.getElementById('kpi-rain-24h').innerHTML = `${next24Rain.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">มม.</span>`;
+        document.getElementById('kpi-rain-past').textContent = `ย้อนหลัง: ${pastRain.toFixed(1)} มม.`;
+
+        document.getElementById('kpi-wind').innerHTML = `${windNow} <span class="text-[10px] font-normal text-slate-400">กม./ชม.</span>`;
+        document.getElementById('kpi-gust').textContent = `กระโชก: ${gustNow} กม./ชม.`;
+        document.getElementById('kpi-wind-dir').textContent = windDirShort(cur.wind_direction_10m);
+
+        document.getElementById('kpi-cape').innerHTML = `${Math.round(cape6h)} <span class="text-[10px] font-normal text-slate-400">J/kg</span>`;
+        document.getElementById('kpi-uv').textContent = `UV สูงสุด: ${uvToday.toFixed(1)}`;
+
+        // ประเมินการแจ้งเตือนคนเดินทางทำงานโรงงานปูนซิเมนต์ 3 ระดับ (Green / Amber / Red)
+        let tier = 'green';
+        const alerts = [];
+
+        if (rainNow > 10 || rain2h > 10) {
+          tier = 'red';
+          alerts.push(`ฝนหนัก >10 มม./ชม. (${Math.max(rainNow, rain2h).toFixed(1)} มม./ชม.) เสี่ยงน้ำท่วมขังเส้นทางไปโรงงาน เผื่อเวลาเดินทางและระวังรถใหญ่`);
+        }
+        if (gustNow > 35 || gust6h > 35) {
+          tier = 'red';
+          alerts.push(`ลมกระโชกแรง >35 กม./ชม. (สูงสุด ${Math.round(Math.max(gustNow, gust6h))} กม./ชม.) ระวังรถบรรทุกปูนเป๋และงดงานที่สูง`);
+        }
+        if (cape6h > 1500 || [95, 96, 99].includes(cur.weather_code)) {
+          tier = 'red';
+          alerts.push(`พายุฝนฟ้าคะนอง / CAPE สูง (${Math.round(cape6h)} J/kg) เสี่ยงฟ้าผ่าและฝนตกหนักระหว่างเดินทางเข้ากะ`);
+        }
+
+        if (pop3h >= 40 || rain2h >= 1.5) {
+          if (tier !== 'red') tier = 'amber';
+          alerts.push(`โอกาสฝน 3 ชม. ${pop3h}% ถนนลื่นและฝุ่นปูนเปียก ควรเผื่อเวลาเดินทางไปโรงงานล่วงหน้า`);
+        }
+        if (next24Rain >= 50 || pastRain >= 50) {
+          if (tier !== 'red') tier = 'amber';
+          alerts.push(`ฝนสะสม 24 ชม. สูง (${Math.max(next24Rain, pastRain).toFixed(1)} มม.) ตรวจสอบจุดน้ำท่วมขังบนเส้นทางเข้า-ออกโรงงาน`);
+        }
+        if (windNow > 15 || gustNow > 22) {
+          if (tier !== 'red') tier = 'amber';
+          alerts.push(`ลม ${windNow} กม./ชม. (กระโชก ${gustNow} กม./ชม.) ขับขี่ระวังลมข้างและฝุ่นฟุ้งบริเวณหน้างาน`);
+        }
+        if ([45, 48].includes(cur.weather_code)) {
+          if (tier !== 'red') tier = 'amber';
+          alerts.push('มีหมอก/ทัศนวิสัยต่ำ เปิดไฟหน้าและขับขี่ด้วยความระมัดระวังบนเส้นทางไปโรงงาน');
+        }
+
+        const advisorySummaryTag = document.getElementById('advisory-summary-tag');
+        if (tier === 'red') {
+          alertStatusPill.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/50 transition cursor-pointer shrink-0';
+          alertPillIcon.textContent = '🚨';
+          alertPillText.textContent = `เตือนเดินทาง: ${alerts[0]}`;
+          advisorySummaryTag.className = 'text-[10px] font-mono text-rose-300 bg-rose-500/20 border border-rose-400/40 px-1.5 py-0.5 rounded';
+          advisorySummaryTag.textContent = 'ระวังหนัก/เผื่อเวลา';
+        } else if (tier === 'amber') {
+          alertStatusPill.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/50 transition cursor-pointer shrink-0';
+          alertPillIcon.textContent = '⚠️';
+          alertPillText.textContent = `เตือนเดินทาง: ${alerts[0]}`;
+          advisorySummaryTag.className = 'text-[10px] font-mono text-amber-300 bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 rounded';
+          advisorySummaryTag.textContent = 'ถนนลื่น/เผื่อเวลา';
+        } else {
+          alertStatusPill.className =
+            'inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition cursor-pointer shrink-0';
+          alertPillIcon.textContent = '✅';
+          alertPillText.textContent = 'เดินทางไปโรงงานปูนซิเมนต์: สะดวก';
+          advisorySummaryTag.className = 'text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-1.5 py-0.5 rounded';
+          advisorySummaryTag.textContent = 'เดินทางสะดวก';
+        }
+
+        state.latestAlertDetail =
+          alerts.length > 0
+            ? `[${tier.toUpperCase()}] ${alerts.join(' • ')}`
+            : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ปกติ ลม ${windNow} กม./ชม. โอกาสฝน 3 ชม. ${pop3h}% ทัศนวิสัยชัดเจน`;
+        alertDetailText.textContent = state.latestAlertDetail;
+
+        draw24HourChart(hTimes, hTemps, hPop, hPrecip);
+        drawSevenDayCommuteList(daily);
+      }
+
+      function draw24HourChart(times, temps, pop, precip) {
+        const ctx = document.getElementById('forecast24Chart').getContext('2d');
+        const labels = times.map((t) =>
+          new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+        );
+
+        if (state.chart24) {
+          state.chart24.destroy();
+        }
+
+        state.chart24 = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                type: 'line',
+                label: '°C',
+                data: temps,
+                borderColor: '#fb923c',
+                borderWidth: 2,
+                tension: 0.35,
+                pointRadius: 1.5,
+                yAxisID: 'yTemp',
+              },
+              {
+                type: 'line',
+                label: '%ฝน',
+                data: pop,
+                borderColor: '#22d3ee',
+                borderDash: [3, 3],
+                borderWidth: 1.5,
+                tension: 0.3,
+                pointRadius: 0,
+                yAxisID: 'yPop',
+              },
+              {
+                type: 'bar',
+                label: 'มม.',
+                data: precip,
+                backgroundColor: 'rgba(56, 189, 248, 0.55)',
+                borderRadius: 3,
+                yAxisID: 'yRain',
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', font: { family: 'Prompt', size: 10 }, boxWidth: 10, padding: 8 },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 9 }, maxTicksLimit: 7 },
+                grid: { color: 'rgba(30, 41, 59, 0.5)' },
+              },
+              yTemp: {
+                type: 'linear',
+                position: 'left',
+                ticks: { color: '#fb923c', font: { family: 'JetBrains Mono', size: 9 }, maxTicksLimit: 4 },
+                grid: { color: 'rgba(30, 41, 59, 0.5)' },
+              },
+              yPop: {
+                type: 'linear',
+                position: 'right',
+                min: 0,
+                max: 100,
+                ticks: { color: '#22d3ee', font: { family: 'JetBrains Mono', size: 9 }, maxTicksLimit: 4 },
+                grid: { drawOnChartArea: false },
+              },
+              yRain: {
+                type: 'linear',
+                position: 'right',
+                min: 0,
+                suggestedMax: 8,
+                display: false,
+              },
+            },
+          },
+        });
+      }
+
+      // แสดงพยากรณ์ 7 วันพร้อมคำแนะนำการเดินทางทำงานโรงงานปูนซิเมนต์แต่ละวัน
+      function drawSevenDayCommuteList(daily) {
+        const container = document.getElementById('seven-day-compact-list');
+        const times = daily.time || [];
+        const startIdx = times.length > 7 ? 1 : 0;
+        const htmlRows = [];
+
+        for (let i = startIdx; i < Math.min(times.length, startIdx + 7); i++) {
+          const dObj = new Date(times[i] + 'T00:00:00');
+          const dayStr =
+            i === startIdx
+              ? 'วันนี้'
+              : dObj.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+          const code = (daily.weather_code || [])[i];
+          const info = wmoInfo(code);
+          const tMin = Number((daily.temperature_2m_min || [])[i]).toFixed(0);
+          const tMax = Number((daily.temperature_2m_max || [])[i]).toFixed(0);
+          const rain = Number((daily.precipitation_sum || [])[i]) || 0;
+          const pop = Number((daily.precipitation_probability_max || [])[i]) || 0;
+          const gust = Math.round(Number((daily.wind_gusts_10m_max || [])[i]) || 0);
+
+          const commute = evaluateCementCommuteDay(code, rain, pop, gust);
+
+          htmlRows.push(`
+            <div class="py-1.5 px-1.5 flex items-center justify-between gap-2 hover:bg-telemetry-card/50 rounded" title="${commute.note}">
+              <div class="flex items-center gap-1.5 min-w-[84px]">
+                <span class="font-medium text-slate-200 truncate">${dayStr}</span>
+                <span class="text-sm leading-none">${info.icon}</span>
+              </div>
+              <div class="font-mono tabular-nums text-slate-300 shrink-0">
+                <span class="text-sky-300">${tMin}°</span>/<span class="text-orange-300">${tMax}°</span>
+              </div>
+              <div class="font-mono tabular-nums text-sky-300 shrink-0">
+                ${rain.toFixed(1)}มม. <span class="text-cyan-400">(${pop}%)</span>
+              </div>
+              <div class="shrink-0">${commute.badge}</div>
+            </div>
+          `);
+        }
+
+        container.innerHTML = htmlRows.join('');
+      }
+
+      // ฟอร์มเปลี่ยนพิกัด
+      coordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = parseCoords(coordInput.value);
+        if (!res.ok) {
+          setDetailStrip(`⛔ ${res.msg}`);
+          return;
+        }
+        state.lat = res.lat;
+        state.lon = res.lon;
+        coordInput.value = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`;
+        state.countdown = REFRESH_INTERVAL_SEC;
+        syncRadar();
+        fetchWeatherData();
+        setDetailStrip(`✅ อัปเดตพิกัดเส้นทางเป็น ${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`);
+      });
+
+      // ปุ่มคัดลอกพิกัด
+      copyCoordBtn.addEventListener('click', async () => {
+        const text = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`;
+        let done = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            done = true;
           }
         } catch (_) {
-          copied = false;
+          done = false;
         }
+        if (!done) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          done = document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        if (done) {
+          copyCoordLabel.textContent = 'คัดลอกแล้ว';
+          setTimeout(() => (copyCoordLabel.textContent = 'คัดลอก'), 1800);
+        }
+      });
 
-        if (!copied) {
-          try {
-            const tempInput = document.createElement('textarea');
-            tempInput.value = textToCopy;
-            tempInput.setAttribute('readonly', '');
-            tempInput.style.position = 'fixed';
-            tempInput.style.opacity = '0';
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            copied = document.execCommand('copy');
-            document.body.removeChild(tempInput);
-          } catch (err) {
-            console.error('ไม่สามารถคัดลอกพิกัดได้:', err);
+      // โหมดตามฤดูกาล
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.preset = btn.dataset.preset;
+          if (state.preset === 'monsoon') {
+            state.overlay = 'radar';
+            state.product = 'ecmwf';
+          } else if (state.preset === 'summer_storm') {
+            state.overlay = 'gust';
+            state.product = 'ecmwf';
+          } else if (state.preset === 'winter') {
+            state.overlay = 'wind';
+            state.product = 'ecmwf';
+          } else if (state.preset === 'hot') {
+            state.overlay = 'temp';
+            state.product = 'ecmwf';
+          }
+          syncRadar();
+        });
+      });
+
+      // ปุ่มเลเยอร์
+      layerBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.overlay = btn.dataset.layer;
+          syncRadar();
+        });
+      });
+
+      // เลือกโมเดล
+      modelSelect.addEventListener('change', (e) => {
+        state.product = e.target.value;
+        syncRadar();
+      });
+
+      // ซูมเข้า/ออก
+      zoomInBtn.addEventListener('click', () => {
+        if (state.zoom < 18) {
+          state.zoom += 1;
+          syncRadar();
+        }
+      });
+
+      zoomOutBtn.addEventListener('click', () => {
+        if (state.zoom > 3) {
+          state.zoom -= 1;
+          syncRadar();
+        }
+      });
+
+      // ปุ่มรีเฟรชทันที
+      manualRefreshBtn.addEventListener('click', () => {
+        state.countdown = REFRESH_INTERVAL_SEC;
+        syncRadar();
+        fetchWeatherData();
+      });
+
+      // ตัวจับเวลาทุก 1 วินาที: นาฬิกาสด + Auto สลับหน้า 20 วิ + รีเฟรช API 10 นาที + เตือนข้อมูลเก่า 30 นาที
+      setInterval(() => {
+        updateLiveClockNow();
+
+        if (state.autoRotateEnabled) {
+          state.autoRotateCountdown -= 1;
+          if (state.autoRotateCountdown <= 0) {
+            state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
+            const currentIdx = ROTATE_SEQUENCE.indexOf(state.mobileTab);
+            const nextTab = ROTATE_SEQUENCE[(currentIdx + 1) % ROTATE_SEQUENCE.length];
+            applyMobileTabView(nextTab, false);
+          } else {
+            autoRotateBadge.textContent = `${state.autoRotateCountdown}s`;
           }
         }
 
-        if (copied) {
-          copyLabelEl.textContent = 'คัดลอกแล้ว';
-          showToast(`คัดลอกพิกัด "${textToCopy}" เรียบร้อยแล้ว`, 'success');
-          setTimeout(() => {
-            copyLabelEl.textContent = 'คัดลอก';
-          }, 2000);
-        } else {
-          showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกข้อความพิกัดเพื่อคัดลอก', 'warning');
+        state.countdown -= 1;
+        if (state.countdown <= 0) {
+          state.countdown = REFRESH_INTERVAL_SEC;
+          fetchWeatherData();
         }
-      });
 
-      retryIframeBtnEl.addEventListener('click', () => {
-        fallbackNoticeEl.classList.add('hidden');
-        syncAndLoadMap({ forceReload: true, notifyMessage: 'กำลังลองโหลดแผนที่ Windy ใหม่อีกครั้ง...' });
-      });
+        const m = String(Math.floor(state.countdown / 60)).padStart(2, '0');
+        const s = String(state.countdown % 60).padStart(2, '0');
+        refreshCountdownEl.textContent = `${m}:${s}`;
 
-      toggleFallbackTipBtnEl.addEventListener('click', () => {
-        fallbackNoticeEl.classList.toggle('hidden');
-      });
+        if (state.lastSuccessTime && Date.now() - state.lastSuccessTime > STALE_THRESHOLD_MS) {
+          setApiBadgeStatus('stale', 'ข้อมูลเก่า >30น.');
+          setDetailStrip('⚠️ ข้อมูลพยากรณ์ไม่อัปเดตเกิน 30 นาที กรุณากดปุ่มรีเฟรช', true);
+        }
+      }, 1000);
 
-      toastCloseEl.addEventListener('click', () => {
-        toastBannerEl.classList.add('hidden');
-      });
-
+      // เริ่มต้นระบบทันทีเมื่อโหลดหน้าเสร็จ
       window.addEventListener('DOMContentLoaded', () => {
-        scheduleAutoRefresh();
-        syncAndLoadMap({ forceReload: true });
+        updateLiveClockNow();
+        applyMobileTabView('radar');
+        syncRadar();
+        fetchWeatherData();
       });
     })();
   </script>
