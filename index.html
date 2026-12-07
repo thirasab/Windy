@@ -901,10 +901,15 @@
         };
       }
 
+      // บังคับส่ง detailLat และ detailLon คู่กับ lat และ lon เพื่อให้หมุดปักตรงจุด ไม่เด้งไปตาม IP เครือข่าย (เช่น กระบี่)
       function buildWindyUrls() {
+        const latStr = state.lat.toFixed(6);
+        const lonStr = state.lon.toFixed(6);
         const q = new URLSearchParams({
-          lat: state.lat.toFixed(6),
-          lon: state.lon.toFixed(6),
+          lat: latStr,
+          lon: lonStr,
+          detailLat: latStr,
+          detailLon: lonStr,
           zoom: String(state.zoom),
           level: 'surface',
           overlay: state.overlay,
