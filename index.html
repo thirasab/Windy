@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weather & Commute Command Dashboard | โรงงานปูนซิเมนต์ (8.101862, 99.676831)</title>
+  <title>Weather & Commute Command Dashboard | โรงงานปูนซิเมนต์ อ.ทุ่งสง (8.165300, 99.680800)</title>
 
   <!-- โหลดฟอนต์ Prompt และ JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -123,7 +123,7 @@
               </span>
             </div>
             <p class="hidden xl:block text-[11px] 2xl:text-xs text-slate-400 truncate">
-              พิกัดเฝ้าระวัง 8.101862, 99.676831 (อ.บางขัน) • สลับทุกหน้า &amp; ทุกเลเยอร์อัตโนมัติ (อัปเดต API ทุก 10 นาที)
+              พิกัดเฝ้าระวัง 8.165300, 99.680800 (อ.ทุ่งสง) • สลับทุกหน้า &amp; ทุกเลเยอร์อัตโนมัติ (อัปเดต API ทุก 10 นาที)
             </p>
           </div>
         </div>
@@ -175,7 +175,7 @@
           <input
             type="text"
             id="coord-input"
-            value="8.101862, 99.676831"
+            value="8.165300, 99.680800"
             class="w-36 2xl:w-44 bg-transparent px-1 py-0.5 text-xs font-mono tabular-nums text-cyan-200 focus:outline-none"
           />
           <button
@@ -352,7 +352,7 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <span id="radar-status-label" class="hidden xl:inline text-[10px] text-slate-400 font-mono">8.101862, 99.676831 • เรดาร์ฝน • Z7</span>
+              <span id="radar-status-label" class="hidden xl:inline text-[10px] text-slate-400 font-mono">8.165300, 99.680800 • เรดาร์ฝน • Z7</span>
               <span id="radar-badge-status" class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono shrink-0">WINDY TH</span>
 
               <select
@@ -373,7 +373,7 @@
 
               <a
                 id="open-windy-direct-btn"
-                href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,7"
+                href="https://www.windy.com/radar/8.165/99.681?radar,8.1653,99.6808,7"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[10px] sm:text-xs font-semibold text-sky-200 transition shrink-0"
@@ -405,7 +405,7 @@
             </div>
             <a
               id="loader-direct-windy-link"
-              href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,7"
+              href="https://www.windy.com/radar/8.165/99.681?radar,8.1653,99.6808,7"
               target="_blank"
               rel="noopener noreferrer"
               class="mt-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs shadow transition"
@@ -469,10 +469,11 @@
     (function () {
       'use strict';
 
-      const DEFAULT_COORDS = { lat: 8.101862, lon: 99.676831 };
+      // พิกัดตั้งต้น: อ.ทุ่งสง จ.นครศรีธรรมราช
+      const DEFAULT_COORDS = { lat: 8.165300, lon: 99.680800 };
       const REFRESH_INTERVAL_SEC = 600;
-      const AUTO_ROTATE_INTERVAL_SEC = 20; // สลับทุกหน้าอัตโนมัติทุก 20 วินาที
-      const AUTO_RC_INTERVAL_SEC = 15; // สลับทุกเลเยอร์อัตโนมัติทุก 15 วินาที
+      const AUTO_ROTATE_INTERVAL_SEC = 20;
+      const AUTO_RC_INTERVAL_SEC = 15;
       const RADAR_OVERLAY_TIMEOUT_MS = 3500;
       const API_FETCH_TIMEOUT_MS = 12000;
       const STALE_THRESHOLD_MS = 30 * 60 * 1000;
@@ -486,10 +487,10 @@
         overlay: 'radar',
         product: 'ecmwf',
         mobileTab: 'radar',
-        autoRotateEnabled: true, // สลับทุกหน้าแบบ Auto ตั้งแต่เปิดหน้าเว็บ
-        autoAllLayers: true, // สลับทุกเลเยอร์แบบ Auto ตั้งแต่เปิดหน้าเว็บ
+        autoRotateEnabled: true,
+        autoAllLayers: true,
         autoRcCountdown: AUTO_RC_INTERVAL_SEC,
-        isRadarHold: false, // ยกเลิกระบบ Auto-Hold ล็อกจอค้าง
+        isRadarHold: false,
         holdTier: null,
         autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
@@ -859,7 +860,7 @@
       function parseCoords(raw) {
         const parts = String(raw).trim().split(/[\s,]+/).filter(Boolean);
         if (parts.length < 2) {
-          return { ok: false, msg: 'กรอกพิกัดรูปแบบ: ละติจูด, ลองจิจูด (เช่น 8.101862, 99.676831)' };
+          return { ok: false, msg: 'กรอกพิกัดรูปแบบ: ละติจูด, ลองจิจูด (เช่น 8.165300, 99.680800)' };
         }
         const lat = Number(parts[0]);
         const lon = Number(parts[1]);
@@ -1202,7 +1203,6 @@
           alerts.push('มีหมอก/ทัศนวิสัยต่ำ เปิดไฟหน้าและขับขี่ด้วยความระมัดระวังบนเส้นทางไปโรงงาน');
         }
 
-        // ยกเลิกการล็อกจอค้างระบบ Auto-Hold (ไม่ล็อกหน้าเรดาร์ค้างแม้เข้าเงื่อนไขสีเหลืองหรือสีแดง)
         state.isRadarHold = false;
         state.holdTier = null;
 
@@ -1235,7 +1235,7 @@
         state.latestAlertDetail =
           alerts.length > 0
             ? `[${tier.toUpperCase()}] ${alerts.join(' • ')}`
-            : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ปกติ Heat Index ${heatIndexNow.toFixed(1)}°C • ลม ${windNow} กม./ชม. • โอกาสฝน 3 ชม. ${pop3h}%`;
+            : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ อ.ทุ่งสง ปกติ Heat Index ${heatIndexNow.toFixed(1)}°C • ลม ${windNow} กม./ชม. • โอกาสฝน 3 ชม. ${pop3h}%`;
         alertDetailText.textContent = state.latestAlertDetail;
 
         draw24HourChart(hTimes, hTemps, hPop, hPrecip);
@@ -1428,7 +1428,7 @@
       setInterval(() => {
         updateLiveClockNow();
 
-        // สลับวนทุกเลเยอร์แบบ Auto ต่อเนื่อง (ไม่ล็อกจอค้าง)
+        // สลับวนทุกเลเยอร์แบบ Auto ต่อเนื่อง
         if (state.autoAllLayers) {
           state.autoRcCountdown -= 1;
           if (state.autoRcCountdown <= 0) {
@@ -1439,7 +1439,7 @@
           updateAutoLayerUI();
         }
 
-        // สลับวนทุกหน้าแบบ Auto ต่อเนื่อง (ไม่ล็อกจอค้าง)
+        // สลับวนทุกหน้าแบบ Auto ต่อเนื่อง
         if (state.autoRotateEnabled) {
           state.autoRotateCountdown -= 1;
           if (state.autoRotateCountdown <= 0) {
@@ -1473,7 +1473,7 @@
         updateAutoLayerUI();
         updateAutoRotateUI();
         applyMobileTabView('radar');
-        setDetailStrip('🔄 โหมด Dashboard อัตโนมัติ (ยกเลิกการล็อกจอค้าง Auto-Hold แล้ว): สลับวนทุกหน้า (20วิ) และทุกเลเยอร์ (15วิ) ต่อเนื่อง');
+        setDetailStrip('🔄 โหมด Dashboard อัตโนมัติ (อ.ทุ่งสง 8.165300, 99.680800): สลับวนทุกหน้า (20วิ) และทุกเลเยอร์ (15วิ) ต่อเนื่อง');
         syncRadar();
         fetchWeatherData();
       });
