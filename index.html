@@ -114,7 +114,6 @@
               <h1 class="text-xs sm:text-sm 2xl:text-base font-bold text-white truncate">
                 เดินทางโรงงานปูนซิเมนต์ • อ.บางขัน
               </h1>
-              <!-- ป้ายสถานะ API ชัดเจน -->
               <span
                 id="api-status-badge"
                 class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 shrink-0"
@@ -141,8 +140,21 @@
         </button>
       </div>
 
-      <!-- แถวที่ 2: ปุ่ม Auto สลับหน้า 20วิ (Auto-Hold สีเหลืองและสีแดง) + ฟอร์มพิกัด + นาฬิกาสด + นับถอยหลัง + รีเฟรช -->
+      <!-- แถวที่ 2: ปุ่ม Auto เมฆ/ฝน + ปุ่ม Auto สลับหน้า 20วิ + ฟอร์มพิกัด + นาฬิกาสด + นับถอยหลัง + รีเฟรช -->
       <div class="flex items-center justify-between lg:justify-end gap-1 sm:gap-2">
+
+        <!-- ปุ่มกดให้สลับเรดาร์ฝน ↔ กลุ่มเมฆ อัตโนมัติทุก 10 วินาที -->
+        <button
+          type="button"
+          id="auto-rc-btn"
+          title="เปิด/ปิด การสลับเลเยอร์ระหว่าง เรดาร์ฝน (ฝนตกจริง) กับ กลุ่มเมฆ (แนวเมฆลอยมา) อัตโนมัติทุก 10 วินาที"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border transition cursor-pointer shrink-0"
+        >
+          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
+          <span class="whitespace-nowrap">Auto เมฆ/ฝน</span>
+          <span id="auto-rc-badge" class="font-mono tabular-nums px-1 py-0.2 rounded bg-slate-800 text-slate-400">ปิด</span>
+        </button>
 
         <!-- ปุ่ม Auto สลับหน้าทุก 20 วินาที -->
         <button
@@ -321,43 +333,42 @@
         class="lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 rounded-xl sm:rounded-2xl bg-telemetry-panel border border-telemetry-border p-1.5 sm:p-2.5 flex flex-col gap-1.5 overflow-hidden transition-all duration-300"
       >
 
-        <!-- แถวควบคุม: โหมดฤดูกาล + Layer + Model + ซูม -->
+        <!-- แถวควบคุม: ปุ่มสลับ เรดาร์ฝน ↔ กลุ่มเมฆ + โหมดฤดูกาล + Layer + Model + ซูม -->
         <div class="shrink-0 flex flex-col gap-1">
-          <!-- โหมดตามฤดูกาล & Layer -->
           <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
-            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="โหมดตามฤดูกาล">
-              <button type="button" data-preset="monsoon" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0">
-                🌧️ ฤดูฝน
-              </button>
-              <button type="button" data-preset="summer_storm" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
-                ⛈️ พายุฤดูร้อน
-              </button>
-              <button type="button" data-preset="winter" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
-                ❄️ ฤดูหนาว
-              </button>
-              <button type="button" data-preset="hot" class="preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">
-                ☀️ ฤดูร้อน
-              </button>
-            </div>
+            <!-- ปุ่มกดสลับคู่ เรดาร์ฝน (ดูฝนตกจริง) ↔ กลุ่มเมฆ (ดูแนวเมฆลอยมา) -->
+            <button
+              type="button"
+              id="toggle-radar-clouds-btn"
+              title="สลับทันทีระหว่าง เรดาร์ฝน (ดูฝนตกจริง) กับ กลุ่มเมฆ (ดูแนวเมฆลอยมา)"
+              class="px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 cursor-pointer shrink-0"
+            >
+              🌧️ เรดาร์ฝน ↔ ☁️ กลุ่มเมฆ
+            </button>
 
-            <!-- สลับ Layer -->
+            <!-- สลับ Layer หลัก -->
             <div class="flex items-center gap-1 shrink-0" role="group" aria-label="เลเยอร์แผนที่">
-              <button type="button" data-layer="radar" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-slate-950 cursor-pointer">เรดาร์</button>
+              <button type="button" data-layer="radar" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-slate-950 cursor-pointer">เรดาร์ฝน</button>
+              <button type="button" data-layer="clouds" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">กลุ่มเมฆ</button>
               <button type="button" data-layer="wind" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">ลม</button>
               <button type="button" data-layer="gust" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">กระโชก</button>
               <button type="button" data-layer="temp" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">อุณหภูมิ</button>
-              <button type="button" data-layer="clouds" class="layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer">เมฆ</button>
             </div>
           </div>
 
-          <!-- แถวควบคุม Model + ซูม +/- + ปุ่มเปิด Windy แท็บใหม่ -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-400 truncate min-w-0">
-              <span id="radar-badge-status" class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-mono shrink-0">WINDY TH</span>
-              <span id="radar-status-label" class="truncate font-mono">8.101862, 99.676831 • ECMWF • Z9</span>
+          <!-- แถวควบคุม โหมดฤดูกาล + Model + ซูม +/- + ปุ่มเปิด Windy แท็บใหม่ -->
+          <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="โหมดตามฤดูกาล">
+              <button type="button" data-preset="monsoon" class="preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0">🌧️ ฤดูฝน</button>
+              <button type="button" data-preset="summer_storm" class="preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">⛈️ พายุ</button>
+              <button type="button" data-preset="winter" class="preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">❄️ หนาว</button>
+              <button type="button" data-preset="hot" class="preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0">☁️ เมฆ</button>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+              <span id="radar-status-label" class="hidden sm:inline text-[10px] text-slate-400 font-mono">8.101862, 99.676831 • Z7</span>
+              <span id="radar-badge-status" class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono shrink-0">WINDY TH</span>
+
               <select
                 id="model-select"
                 aria-label="เลือกโมเดลพยากรณ์"
@@ -369,14 +380,14 @@
               </select>
 
               <div class="flex items-center bg-telemetry-card border border-telemetry-border rounded-md">
-                <button type="button" id="zoom-out-btn" class="px-2 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer" title="ซูมออก">−</button>
-                <span id="zoom-val" class="px-1.5 text-[10px] sm:text-[11px] font-mono tabular-nums text-cyan-300">9</span>
+                <button type="button" id="zoom-out-btn" class="px-2 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer" title="ซูมออก (เห็นเมฆกว้างขึ้น)">−</button>
+                <span id="zoom-val" class="px-1.5 text-[10px] sm:text-[11px] font-mono tabular-nums text-cyan-300">7</span>
                 <button type="button" id="zoom-in-btn" class="px-2 py-0.5 text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer" title="ซูมเข้า">+</button>
               </div>
 
               <a
                 id="open-windy-direct-btn"
-                href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,9"
+                href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,7"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="px-2 py-0.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[10px] sm:text-[11px] font-semibold text-sky-200 transition shrink-0"
@@ -390,7 +401,6 @@
 
         <!-- กรอบแผนที่ Windy ขยายเต็มพื้นที่ที่เหลือทั้งหมด -->
         <div class="relative flex-1 min-h-0 w-full rounded-lg sm:rounded-xl overflow-hidden border border-telemetry-border bg-telemetry-bg">
-          <!-- หน้าโหลดเรดาร์พร้อมตัวกันค้างอัตโนมัติ 3.5 วินาที -->
           <div id="radar-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-telemetry-panel/90 backdrop-blur-sm text-xs text-slate-200 p-4 text-center transition-opacity duration-200">
             <div class="flex items-center mb-2">
               <span class="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin mr-2"></span>
@@ -401,7 +411,7 @@
             </p>
             <a
               id="loader-direct-windy-link"
-              href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,9"
+              href="https://www.windy.com/radar/8.102/99.677?radar,8.1019,99.6768,7"
               target="_blank"
               rel="noopener noreferrer"
               class="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs shadow transition"
@@ -467,26 +477,28 @@
     (function () {
       'use strict';
 
-      // ค่าตั้งต้นของพิกัด (อ.บางขัน จ.นครศรีธรรมราช) และตัวจับเวลา
       const DEFAULT_COORDS = { lat: 8.101862, lon: 99.676831 };
-      const REFRESH_INTERVAL_SEC = 600; // รีเฟรชข้อมูล API อัตโนมัติทุก 10 นาที
+      const REFRESH_INTERVAL_SEC = 600; // รีเฟรชข้อมูล API ทุก 10 นาที
       const AUTO_ROTATE_INTERVAL_SEC = 20; // สลับหน้าอัตโนมัติทุก 20 วินาที
-      const RADAR_OVERLAY_TIMEOUT_MS = 3500; // กันค้าง: ซ่อนหน้าโหลดเรดาร์ภายใน 3.5 วินาทีเสมอ
-      const API_FETCH_TIMEOUT_MS = 12000; // ตัดการรอ API หากเกิน 12 วินาที
-      const STALE_THRESHOLD_MS = 30 * 60 * 1000; // เตือนข้อมูลเก่าเกิน 30 นาที
+      const AUTO_RC_INTERVAL_SEC = 10; // สลับเรดาร์ฝน ↔ กลุ่มเมฆ ทุก 10 วินาที
+      const RADAR_OVERLAY_TIMEOUT_MS = 3500;
+      const API_FETCH_TIMEOUT_MS = 12000;
+      const STALE_THRESHOLD_MS = 30 * 60 * 1000;
       const ROTATE_SEQUENCE = ['radar', 'chart', 'forecast'];
 
       const state = {
         lat: DEFAULT_COORDS.lat,
         lon: DEFAULT_COORDS.lon,
-        zoom: 9,
-        overlay: 'radar',
+        zoom: 7,
+        overlay: 'radar', // 'radar' (ฝนตกจริง) | 'clouds' (แนวเมฆลอยมา)
         product: 'ecmwf',
         preset: 'monsoon',
         mobileTab: 'radar',
-        autoRotateEnabled: true, // เปิดโหมด Auto ตั้งแต่ครั้งแรกที่โหลดหน้าเว็บ
-        isRadarHold: false, // ล็อกหน้าเรดาร์อัตโนมัติตั้งแต่ระดับเฝ้าระวัง (สีเหลือง) และระดับอันตราย (สีแดง)
-        holdTier: null, // 'amber' | 'red' | null
+        autoRotateEnabled: true,
+        autoRadarClouds: false,
+        autoRcCountdown: AUTO_RC_INTERVAL_SEC,
+        isRadarHold: false,
+        holdTier: null,
         autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
         lastSuccessTime: null,
@@ -497,10 +509,14 @@
       let radarFallbackTimer = null;
       let activeAbortController = null;
 
-      // อ้างอิง DOM
       const apiStatusBadge = document.getElementById('api-status-badge');
       const apiHealthDot = document.getElementById('api-health-dot');
       const apiStatusText = document.getElementById('api-status-text');
+
+      const toggleRadarCloudsBtn = document.getElementById('toggle-radar-clouds-btn');
+      const autoRcBtn = document.getElementById('auto-rc-btn');
+      const autoRcDot = document.getElementById('auto-rc-dot');
+      const autoRcBadge = document.getElementById('auto-rc-badge');
 
       const autoRotateBtn = document.getElementById('auto-rotate-btn');
       const autoRotateDot = document.getElementById('auto-rotate-dot');
@@ -543,7 +559,6 @@
       const panelChart = document.getElementById('panel-chart');
       const panelForecast = document.getElementById('panel-forecast');
 
-      // อัปเดตนาฬิกาปัจจุบันทันที
       function updateLiveClockNow() {
         liveClockEl.textContent = new Date().toLocaleTimeString('th-TH', {
           hour: '2-digit',
@@ -552,7 +567,6 @@
         });
       }
 
-      // อัปเดตป้ายสถานะสุขภาพ API อย่างชัดเจน
       function setApiBadgeStatus(status, labelText) {
         apiStatusText.textContent = labelText;
         if (status === 'loading') {
@@ -574,7 +588,6 @@
         }
       }
 
-      // แสดงแถบรายละเอียดแจ้งเตือนด้านบน
       function setDetailStrip(msg, showRetry = false) {
         state.latestAlertDetail = msg;
         alertDetailText.textContent = msg;
@@ -600,7 +613,48 @@
         fetchWeatherData();
       });
 
-      // ซ่อนหน้าต่างโหลดเรดาร์ทันที (ป้องกันการค้างบน In-App Browser)
+      // อัปเดตปุ่ม Auto เมฆ/ฝน
+      function updateAutoRcUI() {
+        if (state.autoRadarClouds) {
+          autoRcBtn.setAttribute('aria-pressed', 'true');
+          autoRcBtn.className =
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/50 transition cursor-pointer shrink-0';
+          autoRcDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping shrink-0';
+          autoRcBadge.className = 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-sky-500 text-slate-950 font-bold';
+          autoRcBadge.textContent = `${state.autoRcCountdown}s`;
+        } else {
+          autoRcBtn.setAttribute('aria-pressed', 'false');
+          autoRcBtn.className =
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border transition cursor-pointer shrink-0';
+          autoRcDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0';
+          autoRcBadge.className = 'font-mono tabular-nums px-1.5 py-0.2 rounded bg-slate-800 text-slate-400';
+          autoRcBadge.textContent = 'ปิด';
+        }
+      }
+
+      // ปุ่มกดสลับคู่ เรดาร์ฝน (ดูฝนตกจริง) ↔ กลุ่มเมฆ (ดูแนวเมฆลอยมา)
+      toggleRadarCloudsBtn.addEventListener('click', () => {
+        state.overlay = state.overlay === 'radar' ? 'clouds' : 'radar';
+        syncRadar();
+        setDetailStrip(
+          state.overlay === 'radar'
+            ? '🌧️ เปลี่ยนเป็นเลเยอร์ "เรดาร์ฝน" (แสดงฝนที่กำลังตกจริง)'
+            : '☁️ เปลี่ยนเป็นเลเยอร์ "กลุ่มเมฆ" (แสดงแนวเมฆและกลุ่มเมฆที่กำลังลอยมา)'
+        );
+      });
+
+      // ปุ่มเปิด/ปิด Auto สลับระหว่างเรดาร์ฝนกับกลุ่มเมฆอัตโนมัติทุก 10 วินาที
+      autoRcBtn.addEventListener('click', () => {
+        state.autoRadarClouds = !state.autoRadarClouds;
+        state.autoRcCountdown = AUTO_RC_INTERVAL_SEC;
+        updateAutoRcUI();
+        if (state.autoRadarClouds) {
+          setDetailStrip('🔄 เปิด Auto เมฆ/ฝน: สลับอัตโนมัติทุก 10 วินาที (เรดาร์ฝน ↔ กลุ่มเมฆ)');
+        } else {
+          setDetailStrip('⏸️ ปิด Auto เมฆ/ฝน แล้ว');
+        }
+      });
+
       function hideRadarLoader() {
         if (radarFallbackTimer) {
           clearTimeout(radarFallbackTimer);
@@ -610,7 +664,8 @@
         setTimeout(() => {
           radarLoader.classList.add('hidden');
         }, 200);
-        radarBadgeStatus.textContent = state.isRadarHold ? 'WINDY TH • ล็อกเรดาร์' : 'WINDY TH • พร้อม';
+        const modeTag = state.overlay === 'clouds' ? 'กลุ่มเมฆ' : 'เรดาร์ฝน';
+        radarBadgeStatus.textContent = state.isRadarHold ? `WINDY TH • ล็อก ${modeTag}` : `WINDY TH • ${modeTag}`;
       }
 
       function showRadarLoaderWithFallback() {
@@ -630,7 +685,6 @@
         radarBadgeStatus.textContent = 'WINDY TH • เปิดแท็บใหม่';
       });
 
-      // อัปเดต UI ปุ่ม Auto สลับหน้า 20 วินาที (รองรับ Auto-Hold ทั้งระดับเฝ้าระวังสีเหลือง และระดับอันตรายสีแดง)
       function updateAutoRotateUI() {
         const isDesktopTV = window.innerWidth >= 1024;
         const baseCardClass = 'rounded-xl sm:rounded-2xl bg-telemetry-panel border transition-all duration-300 flex flex-col overflow-hidden';
@@ -693,7 +747,6 @@
         }
       }
 
-      // จัดการการสลับแท็บมุมมองบนหน้าจอมือถือ (< 1024px) และโฟกัสแผงบน TV (>= 1024px)
       function applyMobileTabView(tabName, resetTimer = false) {
         state.mobileTab = tabName;
         if (resetTimer && state.autoRotateEnabled) {
@@ -773,7 +826,6 @@
 
       window.addEventListener('resize', () => applyMobileTabView(state.mobileTab, false));
 
-      // แยกและตรวจสอบค่าพิกัด
       function parseCoords(raw) {
         const parts = String(raw).trim().split(/[\s,]+/).filter(Boolean);
         if (parts.length < 2) {
@@ -787,7 +839,6 @@
         return { ok: true, lat, lon };
       }
 
-      // แปลงรหัส WMO เป็นภาษาไทยและไอคอน
       function wmoInfo(code) {
         const table = {
           0: { icon: '☀️', text: 'แจ่มใส' },
@@ -818,7 +869,6 @@
         return dirs[Math.round(((deg % 360) / 45)) % 8];
       }
 
-      // ประเมินคำแนะนำการเดินทางไป-กลับโรงงานปูนซิเมนต์รายวัน
       function evaluateCementCommuteDay(code, rain, pop, gust) {
         const isStorm = [95, 96, 99].includes(code);
         const isFog = [45, 48].includes(code);
@@ -861,7 +911,6 @@
         };
       }
 
-      // สร้าง URL ของ Windy Embed และ Direct Link ภาษาไทย
       function buildWindyUrls() {
         const q = new URLSearchParams({
           lat: state.lat.toFixed(6),
@@ -888,17 +937,17 @@
         return { embedUrl, directUrl };
       }
 
-      // อัปเดต UI ปุ่มฤดูกาล, เลเยอร์, โมเดล, ซูม และโหลด Windy iframe
       function syncRadar() {
         zoomValEl.textContent = String(state.zoom);
         modelSelect.value = state.product;
-        radarStatusLabel.textContent = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)} • ${state.product.toUpperCase()} • Z${state.zoom}`;
+        const modeText = state.overlay === 'clouds' ? 'กลุ่มเมฆ' : 'เรดาร์ฝน';
+        radarStatusLabel.textContent = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)} • ${modeText} • Z${state.zoom}`;
 
         presetBtns.forEach((btn) => {
           const active = btn.dataset.preset === state.preset;
           btn.className = active
-            ? 'preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0'
-            : 'preset-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0';
+            ? 'preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer shrink-0'
+            : 'preset-btn px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-telemetry-cardHover cursor-pointer shrink-0';
         });
 
         layerBtns.forEach((btn) => {
@@ -908,6 +957,9 @@
             : 'layer-btn px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium bg-telemetry-card text-slate-300 border border-telemetry-border hover:bg-slate-800 cursor-pointer shrink-0';
         });
 
+        toggleRadarCloudsBtn.textContent =
+          state.overlay === 'radar' ? '🌧️ เรดาร์ฝน ↔ ☁️ กลุ่มเมฆ' : '☁️ กลุ่มเมฆ ↔ 🌧️ เรดาร์ฝน';
+
         const urls = buildWindyUrls();
         openWindyDirectBtn.href = urls.directUrl;
         loaderDirectWindyLink.href = urls.directUrl;
@@ -916,7 +968,6 @@
         windyIframe.src = urls.embedUrl;
       }
 
-      // ดึงข้อมูลจาก Open-Meteo API พร้อม AbortController Timeout 12 วินาที
       async function fetchWeatherData() {
         if (activeAbortController) {
           activeAbortController.abort();
@@ -1006,7 +1057,6 @@
         }
       }
 
-      // ประมวลผลและแสดงผล KPI, การแจ้งเตือนเดินทางทำงานโรงงานปูนซิเมนต์, กราฟ 24 ชม. และ 7 วัน
       function renderTelemetry(data) {
         const cur = data.current || {};
         const hourly = data.hourly || {};
@@ -1043,7 +1093,6 @@
         const gustNow = Math.round(Number(cur.wind_gusts_10m) || 0);
         const wmo = wmoInfo(cur.weather_code);
 
-        // อัปเดต 6 KPI Cards
         document.getElementById('kpi-temp').textContent = `${temp.toFixed(1)}°C`;
         document.getElementById('kpi-feels').textContent = `รู้สึก ${feels.toFixed(1)}°C`;
         document.getElementById('kpi-wmo-icon').textContent = wmo.icon;
@@ -1064,7 +1113,6 @@
         document.getElementById('kpi-cape').innerHTML = `${Math.round(cape6h)} <span class="text-[10px] font-normal text-slate-400">J/kg</span>`;
         document.getElementById('kpi-uv').textContent = `UV สูงสุด: ${uvToday.toFixed(1)}`;
 
-        // ประเมินการแจ้งเตือนคนเดินทางทำงานโรงงานปูนซิเมนต์ 3 ระดับ (Green / Amber / Red)
         let tier = 'green';
         const alerts = [];
 
@@ -1098,7 +1146,6 @@
           alerts.push('มีหมอก/ทัศนวิสัยต่ำ เปิดไฟหน้าและขับขี่ด้วยความระมัดระวังบนเส้นทางไปโรงงาน');
         }
 
-        // ระบบ Auto-Hold: ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวัง (สีเหลือง) และระดับอันตราย (สีแดง)
         const wasHold = state.isRadarHold;
         state.isRadarHold = (tier === 'red' || tier === 'amber');
         state.holdTier = state.isRadarHold ? tier : null;
@@ -1119,7 +1166,6 @@
               syncRadar();
             }
             applyMobileTabView('radar', true);
-            radarBadgeStatus.textContent = 'WINDY TH • ล็อกเรดาร์ (อันตราย)';
           } else {
             updateAutoRotateUI();
           }
@@ -1138,7 +1184,6 @@
               syncRadar();
             }
             applyMobileTabView('radar', true);
-            radarBadgeStatus.textContent = 'WINDY TH • ล็อกเรดาร์ (เฝ้าระวัง)';
           } else {
             updateAutoRotateUI();
           }
@@ -1152,7 +1197,6 @@
 
           if (wasHold) {
             state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
-            radarBadgeStatus.textContent = 'WINDY TH • พร้อม';
           }
           updateAutoRotateUI();
         }
@@ -1265,7 +1309,6 @@
         });
       }
 
-      // แสดงพยากรณ์ 7 วันพร้อมคำแนะนำการเดินทางทำงานโรงงานปูนซิเมนต์แต่ละวัน
       function drawSevenDayCommuteList(daily) {
         const container = document.getElementById('seven-day-compact-list');
         const times = daily.time || [];
@@ -1308,7 +1351,6 @@
         container.innerHTML = htmlRows.join('');
       }
 
-      // ฟอร์มเปลี่ยนพิกัด
       coordForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const res = parseCoords(coordInput.value);
@@ -1325,7 +1367,6 @@
         setDetailStrip(`✅ อัปเดตพิกัดเส้นทางเป็น ${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`);
       });
 
-      // ปุ่มคัดลอกพิกัด
       copyCoordBtn.addEventListener('click', async () => {
         const text = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`;
         let done = false;
@@ -1353,7 +1394,6 @@
         }
       });
 
-      // โหมดตามฤดูกาล
       presetBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.preset = btn.dataset.preset;
@@ -1367,14 +1407,13 @@
             state.overlay = 'wind';
             state.product = 'ecmwf';
           } else if (state.preset === 'hot') {
-            state.overlay = 'temp';
+            state.overlay = 'clouds';
             state.product = 'ecmwf';
           }
           syncRadar();
         });
       });
 
-      // ปุ่มเลเยอร์
       layerBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.overlay = btn.dataset.layer;
@@ -1382,13 +1421,11 @@
         });
       });
 
-      // เลือกโมเดล
       modelSelect.addEventListener('change', (e) => {
         state.product = e.target.value;
         syncRadar();
       });
 
-      // ซูมเข้า/ออก
       zoomInBtn.addEventListener('click', () => {
         if (state.zoom < 18) {
           state.zoom += 1;
@@ -1403,16 +1440,25 @@
         }
       });
 
-      // ปุ่มรีเฟรชทันที
       manualRefreshBtn.addEventListener('click', () => {
         state.countdown = REFRESH_INTERVAL_SEC;
         syncRadar();
         fetchWeatherData();
       });
 
-      // ตัวจับเวลาทุก 1 วินาที: นาฬิกาสด + Auto สลับหน้า 20 วิ (หยุดเมื่อ isRadarHold สีเหลืองหรือสีแดง) + รีเฟรช API 10 นาที + เตือนข้อมูลเก่า 30 นาที
       setInterval(() => {
         updateLiveClockNow();
+
+        // สลับระหว่าง เรดาร์ฝน (ฝนตกจริง) กับ กลุ่มเมฆ (แนวเมฆลอยมา) ทุก 10 วินาที เมื่อเปิด Auto เมฆ/ฝน (ยกเว้นช่วงล็อกเรดาร์อันตราย/เฝ้าระวัง)
+        if (state.autoRadarClouds && !state.isRadarHold) {
+          state.autoRcCountdown -= 1;
+          if (state.autoRcCountdown <= 0) {
+            state.autoRcCountdown = AUTO_RC_INTERVAL_SEC;
+            state.overlay = state.overlay === 'radar' ? 'clouds' : 'radar';
+            syncRadar();
+          }
+          updateAutoRcUI();
+        }
 
         if (state.autoRotateEnabled && !state.isRadarHold) {
           state.autoRotateCountdown -= 1;
@@ -1442,12 +1488,12 @@
         }
       }, 1000);
 
-      // เริ่มต้นระบบทันทีเมื่อโหลดหน้าเสร็จ (เปิดโหมด Auto อัตโนมัติตั้งแต่ครั้งแรก)
       window.addEventListener('DOMContentLoaded', () => {
         updateLiveClockNow();
+        updateAutoRcUI();
         updateAutoRotateUI();
         applyMobileTabView('radar');
-        setDetailStrip('🔄 โหมด Auto เปิดอัตโนมัติตั้งแต่เริ่มต้น (ล็อกหน้าเรดาร์ตั้งแต่ระดับเฝ้าระวังสีเหลืองและระดับอันตรายสีแดง)');
+        setDetailStrip('🔄 พร้อมใช้งาน: กด "🌧️ เรดาร์ฝน ↔ ☁️ กลุ่มเมฆ" สลับได้ทันที หรือเปิด "Auto เมฆ/ฝน" ให้สลับอัตโนมัติทุก 10 วินาที');
         syncRadar();
         fetchWeatherData();
       });
