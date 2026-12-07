@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weather & Commute Dashboard (Fast Windy) | โรงงานปูนซิเมนต์ (8.103495, 99.675458)</title>
+  <title>Weather & Commute Dashboard (Lite) | โรงงานปูนซิเมนต์ (8.103495, 99.675458)</title>
 
   <!-- เชื่อมต่อ DNS และ SSL ล่วงหน้าให้ Windy และ Open-Meteo โหลดเร็วขึ้น -->
   <link rel="preconnect" href="https://embed.windy.com" crossorigin />
@@ -102,7 +102,7 @@
               </span>
             </div>
             <p class="hidden xl:block text-[11px] text-slate-400 truncate">
-              พิกัดเฝ้าระวัง 8.103495, 99.675458 • โหมดโหลดไว &amp; ประหยัดทรัพยากร (อัปเดต API ทุก 15 นาที)
+              พิกัดเฝ้าระวัง 8.103495, 99.675458 • Auto เลเยอร์อัตโนมัติ (อัปเดต API ทุก 15 นาที)
             </p>
           </div>
         </div>
@@ -119,33 +119,20 @@
         </button>
       </div>
 
-      <!-- ฝั่งขวา: ปุ่มควบคุม Dashboard -->
+      <!-- ฝั่งขวา: ปุ่มควบคุม Dashboard (เหลือเฉพาะ Auto เลเยอร์ + พิกัด + นาฬิกา + เต็มจอ) -->
       <div class="flex items-center justify-between lg:justify-end gap-1.5 shrink-0">
 
-        <!-- Auto สลับเลเยอร์ (ปิดไว้เป็นค่าเริ่มต้นเพื่อไม่ให้โหลด Windy ใหม่บ่อยๆ กดเปิดได้ตามต้องการ) -->
+        <!-- Auto สลับเลเยอร์ทุก 45 วินาที (เปิดทำงานตั้งแต่เปิดหน้าเว็บครั้งแรก) -->
         <button
           type="button"
           id="auto-rc-btn"
-          title="เปิด/ปิด การสลับเลเยอร์อัตโนมัติทุก 45 วินาที (ปิดไว้เป็นค่าเริ่มต้นเพื่อให้แผนที่ Windy โหลดเร็วและไม่รีโหลดซ้ำ)"
-          aria-pressed="false"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border cursor-pointer shrink-0"
-        >
-          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
-          <span class="whitespace-nowrap">Auto เลเยอร์</span>
-          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-slate-800 text-slate-400">ปิด</span>
-        </button>
-
-        <!-- Auto สลับทุกหน้า 30 วินาที -->
-        <button
-          type="button"
-          id="auto-rotate-btn"
-          title="สลับทุกหน้า Dashboard อัตโนมัติทุก 30 วินาที"
+          title="เปิด/ปิด การสลับเลเยอร์อัตโนมัติทุก 45 วินาที (เรดาร์ฝน → กลุ่มเมฆ → ดาวเทียม → ลม → กระโชก)"
           aria-pressed="true"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/50 cursor-pointer shrink-0"
         >
-          <span id="auto-rotate-dot" class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
-          <span id="auto-rotate-label" class="whitespace-nowrap">Auto ทุกหน้า</span>
-          <span id="auto-rotate-badge" class="font-mono tabular-nums px-1.5 rounded bg-cyan-500 text-slate-950 font-bold">30s</span>
+          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span class="whitespace-nowrap">Auto เลเยอร์</span>
+          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-sky-500 text-slate-950 font-bold">45s</span>
         </button>
 
         <!-- ช่องแก้ไขพิกัด -->
@@ -375,7 +362,7 @@
           </div>
         </div>
 
-        <!-- กรอบแผนที่ Windy (เปลี่ยนตัวโหลดเป็นแถบมุมบนที่ไม่บังแผนที่ เพื่อให้เห็นแผนที่ทันทีที่ไทล์แรกมา) -->
+        <!-- กรอบแผนที่ Windy -->
         <div class="relative flex-1 min-h-0 w-full rounded-xl overflow-hidden border border-telemetry-border bg-telemetry-bg">
           <div id="radar-loader" class="pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-telemetry-panel/90 border border-cyan-400/40 text-[11px] text-cyan-200 shadow">
             <span class="w-3 h-3 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin"></span>
@@ -437,12 +424,10 @@
 
       const DEFAULT_COORDS = { lat: 8.103495, lon: 99.675458 };
       const REFRESH_INTERVAL_SEC = 900;
-      const AUTO_ROTATE_INTERVAL_SEC = 30;
       const AUTO_RC_INTERVAL_SEC = 45;
-      const RADAR_OVERLAY_TIMEOUT_MS = 1200; // ซ่อนป้ายกำลังโหลดใน 1.2 วินาที ไม่บังสายตา
+      const RADAR_OVERLAY_TIMEOUT_MS = 1200;
       const API_FETCH_TIMEOUT_MS = 12000;
       const STALE_THRESHOLD_MS = 45 * 60 * 1000;
-      const ROTATE_SEQUENCE = ['radar', 'chart', 'forecast'];
       const ALL_LAYERS_CYCLE = ['radar', 'clouds', 'satellite', 'wind', 'gust'];
 
       const state = {
@@ -452,10 +437,8 @@
         overlay: 'radar',
         product: 'ecmwf',
         mobileTab: 'radar',
-        autoRotateEnabled: true,
-        autoAllLayers: false, // ปิดการรีโหลด iframe อัตโนมัติเป็นค่าเริ่มต้น เพื่อให้แผนที่ Windy โหลดครั้งเดียวและเร็วขึ้น
+        autoAllLayers: true, // เปิด Auto เลเยอร์ตั้งแต่เปิดหน้าเว็บครั้งแรก
         autoRcCountdown: AUTO_RC_INTERVAL_SEC,
-        autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
         lastSuccessTime: null,
         chart24: null,
@@ -474,10 +457,6 @@
       const autoRcBtn = document.getElementById('auto-rc-btn');
       const autoRcDot = document.getElementById('auto-rc-dot');
       const autoRcBadge = document.getElementById('auto-rc-badge');
-
-      const autoRotateBtn = document.getElementById('auto-rotate-btn');
-      const autoRotateDot = document.getElementById('auto-rotate-dot');
-      const autoRotateBadge = document.getElementById('auto-rotate-badge');
 
       const fullscreenBtn = document.getElementById('fullscreen-btn');
       const coordForm = document.getElementById('coord-form');
@@ -702,50 +681,8 @@
         radarBadgeStatus.textContent = 'WINDY TH • เปิดแท็บใหม่';
       });
 
-      function updateAutoRotateUI() {
-        const isDesktopTV = window.innerWidth >= 1024;
-        const baseCardClass = 'rounded-2xl bg-telemetry-panel border flex flex-col overflow-hidden';
-        const activeRingClass = 'border-cyan-400/80 ring-1 ring-cyan-400/40';
-        const normalBorderClass = 'border-telemetry-border';
-
-        if (state.autoRotateEnabled) {
-          autoRotateBtn.setAttribute('aria-pressed', 'true');
-          autoRotateBtn.className =
-            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 cursor-pointer shrink-0';
-          autoRotateDot.className = 'w-2 h-2 rounded-full bg-cyan-400 shrink-0';
-          autoRotateBadge.className = 'font-mono tabular-nums px-1.5 rounded bg-cyan-500 text-slate-950 font-bold';
-          autoRotateBadge.textContent = `${state.autoRotateCountdown}s`;
-        } else {
-          autoRotateBtn.setAttribute('aria-pressed', 'false');
-          autoRotateBtn.className =
-            'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border cursor-pointer shrink-0';
-          autoRotateDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
-          autoRotateBadge.className = 'font-mono tabular-nums px-1.5 rounded bg-slate-800 text-slate-400';
-          autoRotateBadge.textContent = 'ปิด';
-        }
-
-        if (isDesktopTV && state.autoRotateEnabled) {
-          panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-2 sm:p-2.5 gap-1.5 ${baseCardClass} ${
-            state.mobileTab === 'radar' ? activeRingClass : normalBorderClass
-          }`;
-          panelChart.className = `flex-1 lg:flex-initial lg:h-[45%] min-h-0 p-2.5 ${baseCardClass} ${
-            state.mobileTab === 'chart' ? activeRingClass : normalBorderClass
-          }`;
-          panelForecast.className = `flex-1 lg:flex-initial lg:h-[55%] min-h-0 p-2.5 ${baseCardClass} ${
-            state.mobileTab === 'forecast' ? activeRingClass : normalBorderClass
-          }`;
-        } else {
-          panelRadar.className = `lg:col-span-7 flex-1 lg:flex-initial h-full min-h-0 p-2 sm:p-2.5 gap-1.5 ${baseCardClass} ${normalBorderClass}`;
-          panelChart.className = `flex-1 lg:flex-initial lg:h-[45%] min-h-0 p-2.5 ${baseCardClass} ${normalBorderClass}`;
-          panelForecast.className = `flex-1 lg:flex-initial lg:h-[55%] min-h-0 p-2.5 ${baseCardClass} ${normalBorderClass}`;
-        }
-      }
-
-      function applyMobileTabView(tabName, resetTimer = false) {
+      function applyMobileTabView(tabName) {
         state.mobileTab = tabName;
-        if (resetTimer && state.autoRotateEnabled) {
-          state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
-        }
         const isDesktopTV = window.innerWidth >= 1024;
 
         mobileTabBtns.forEach((btn) => {
@@ -754,8 +691,6 @@
             ? 'mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 cursor-pointer truncate'
             : 'mobile-tab-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-slate-300 hover:bg-telemetry-card cursor-pointer truncate';
         });
-
-        updateAutoRotateUI();
 
         if (isDesktopTV) {
           panelRadar.classList.remove('hidden');
@@ -789,17 +724,11 @@
         }
       }
 
-      autoRotateBtn.addEventListener('click', () => {
-        state.autoRotateEnabled = !state.autoRotateEnabled;
-        state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
-        updateAutoRotateUI();
-      });
-
       mobileTabBtns.forEach((btn) => {
-        btn.addEventListener('click', () => applyMobileTabView(btn.dataset.mobileTab, true));
+        btn.addEventListener('click', () => applyMobileTabView(btn.dataset.mobileTab));
       });
 
-      window.addEventListener('resize', () => applyMobileTabView(state.mobileTab, false));
+      window.addEventListener('resize', () => applyMobileTabView(state.mobileTab));
 
       function parseCoords(raw) {
         const parts = String(raw).trim().split(/[\s,]+/).filter(Boolean);
@@ -893,7 +822,6 @@
         };
       }
 
-      // ปิด pressure และ marker เพื่อลดเวลาเรนเดอร์ไทล์และตัดป๊อปอัปถามตำแหน่ง
       function buildWindyUrls() {
         const latStr = state.lat.toFixed(6);
         const lonStr = state.lon.toFixed(6);
@@ -1387,18 +1315,6 @@
           updateAutoLayerUI();
         }
 
-        if (state.autoRotateEnabled) {
-          state.autoRotateCountdown -= 1;
-          if (state.autoRotateCountdown <= 0) {
-            state.autoRotateCountdown = AUTO_ROTATE_INTERVAL_SEC;
-            const currentIdx = ROTATE_SEQUENCE.indexOf(state.mobileTab);
-            const nextTab = ROTATE_SEQUENCE[(currentIdx + 1) % ROTATE_SEQUENCE.length];
-            applyMobileTabView(nextTab, false);
-          } else {
-            autoRotateBadge.textContent = `${state.autoRotateCountdown}s`;
-          }
-        }
-
         state.countdown -= 1;
         if (state.countdown <= 0) {
           state.countdown = REFRESH_INTERVAL_SEC;
@@ -1418,7 +1334,6 @@
       window.addEventListener('DOMContentLoaded', () => {
         updateLiveClockNow();
         updateAutoLayerUI();
-        updateAutoRotateUI();
         applyMobileTabView('radar');
         syncRadar();
         fetchWeatherData();
