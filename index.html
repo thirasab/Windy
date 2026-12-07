@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Weather & Commute Dashboard (Lite) | โรงงานปูนซิเมนต์ (8.103495, 99.675458)</title>
+  <title>Weather & Commute Dashboard (Fast Windy) | โรงงานปูนซิเมนต์ (8.103495, 99.675458)</title>
+
+  <!-- เชื่อมต่อ DNS และ SSL ล่วงหน้าให้ Windy และ Open-Meteo โหลดเร็วขึ้น -->
+  <link rel="preconnect" href="https://embed.windy.com" crossorigin />
+  <link rel="dns-prefetch" href="https://embed.windy.com" />
+  <link rel="preconnect" href="https://tiles.windy.com" crossorigin />
+  <link rel="dns-prefetch" href="https://tiles.windy.com" />
+  <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
 
   <!-- โหลดเฉพาะ Tailwind CSS และ Chart.js -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -95,7 +102,7 @@
               </span>
             </div>
             <p class="hidden xl:block text-[11px] text-slate-400 truncate">
-              พิกัดเฝ้าระวัง 8.103495, 99.675458 • โหมดประหยัดทรัพยากร (อัปเดต API ทุก 15 นาที)
+              พิกัดเฝ้าระวัง 8.103495, 99.675458 • โหมดโหลดไว &amp; ประหยัดทรัพยากร (อัปเดต API ทุก 15 นาที)
             </p>
           </div>
         </div>
@@ -115,17 +122,17 @@
       <!-- ฝั่งขวา: ปุ่มควบคุม Dashboard -->
       <div class="flex items-center justify-between lg:justify-end gap-1.5 shrink-0">
 
-        <!-- Auto สลับเลเยอร์ทุก 45 วินาที -->
+        <!-- Auto สลับเลเยอร์ (ปิดไว้เป็นค่าเริ่มต้นเพื่อไม่ให้โหลด Windy ใหม่บ่อยๆ กดเปิดได้ตามต้องการ) -->
         <button
           type="button"
           id="auto-rc-btn"
-          title="สลับเลเยอร์อัตโนมัติทุก 45 วินาที (เรดาร์ฝน → กลุ่มเมฆ → ดาวเทียม → ลม → กระโชก)"
-          aria-pressed="true"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/50 cursor-pointer shrink-0"
+          title="เปิด/ปิด การสลับเลเยอร์อัตโนมัติทุก 45 วินาที (ปิดไว้เป็นค่าเริ่มต้นเพื่อให้แผนที่ Windy โหลดเร็วและไม่รีโหลดซ้ำ)"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border cursor-pointer shrink-0"
         >
-          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
           <span class="whitespace-nowrap">Auto เลเยอร์</span>
-          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-sky-500 text-slate-950 font-bold">45s</span>
+          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-slate-800 text-slate-400">ปิด</span>
         </button>
 
         <!-- Auto สลับทุกหน้า 30 วินาที -->
@@ -368,23 +375,11 @@
           </div>
         </div>
 
-        <!-- กรอบแผนที่ Windy (ตัด allow="geolocation" ออกเพื่อไม่ให้ TV เด้งถามตำแหน่ง) -->
+        <!-- กรอบแผนที่ Windy (เปลี่ยนตัวโหลดเป็นแถบมุมบนที่ไม่บังแผนที่ เพื่อให้เห็นแผนที่ทันทีที่ไทล์แรกมา) -->
         <div class="relative flex-1 min-h-0 w-full rounded-xl overflow-hidden border border-telemetry-border bg-telemetry-bg">
-          <div id="radar-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-telemetry-panel/95 text-xs text-slate-200 p-4 text-center">
-            <div class="flex items-center mb-2">
-              <span class="w-4 h-4 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin mr-2"></span>
-              <span class="font-medium">กำลังโหลดเรดาร์/เมฆ/ดาวเทียม Windy ภาษาไทย...</span>
-            </div>
-            <a
-              id="loader-direct-windy-link"
-              href="https://www.windy.com/radar/8.103/99.675?radar,8.1035,99.6755,7"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs"
-            >
-              <span>เปิด Windy เต็มจอในแท็บใหม่</span>
-              <span>↗</span>
-            </a>
+          <div id="radar-loader" class="pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-telemetry-panel/90 border border-cyan-400/40 text-[11px] text-cyan-200 shadow">
+            <span class="w-3 h-3 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 animate-spin"></span>
+            <span>กำลังซิงค์แผนที่ Windy...</span>
           </div>
 
           <iframe
@@ -440,12 +435,11 @@
     (function () {
       'use strict';
 
-      // พิกัดตั้งต้นที่อัปเดตจาก Google Maps: 8.103495, 99.675458
       const DEFAULT_COORDS = { lat: 8.103495, lon: 99.675458 };
       const REFRESH_INTERVAL_SEC = 900;
       const AUTO_ROTATE_INTERVAL_SEC = 30;
       const AUTO_RC_INTERVAL_SEC = 45;
-      const RADAR_OVERLAY_TIMEOUT_MS = 3000;
+      const RADAR_OVERLAY_TIMEOUT_MS = 1200; // ซ่อนป้ายกำลังโหลดใน 1.2 วินาที ไม่บังสายตา
       const API_FETCH_TIMEOUT_MS = 12000;
       const STALE_THRESHOLD_MS = 45 * 60 * 1000;
       const ROTATE_SEQUENCE = ['radar', 'chart', 'forecast'];
@@ -459,7 +453,7 @@
         product: 'ecmwf',
         mobileTab: 'radar',
         autoRotateEnabled: true,
-        autoAllLayers: true,
+        autoAllLayers: false, // ปิดการรีโหลด iframe อัตโนมัติเป็นค่าเริ่มต้น เพื่อให้แผนที่ Windy โหลดครั้งเดียวและเร็วขึ้น
         autoRcCountdown: AUTO_RC_INTERVAL_SEC,
         autoRotateCountdown: AUTO_ROTATE_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
@@ -506,7 +500,6 @@
       const radarBadgeStatus = document.getElementById('radar-badge-status');
       const radarStatusLabel = document.getElementById('radar-status-label');
       const openWindyDirectBtn = document.getElementById('open-windy-direct-btn');
-      const loaderDirectWindyLink = document.getElementById('loader-direct-windy-link');
       const modelSelect = document.getElementById('model-select');
       const zoomValEl = document.getElementById('zoom-val');
       const zoomInBtn = document.getElementById('zoom-in-btn');
@@ -900,7 +893,7 @@
         };
       }
 
-      // ปิด marker และ geolocation ของ Windy เพื่อไม่ให้ TV เด้งป๊อปอัปถามตำแหน่ง
+      // ปิด pressure และ marker เพื่อลดเวลาเรนเดอร์ไทล์และตัดป๊อปอัปถามตำแหน่ง
       function buildWindyUrls() {
         const latStr = state.lat.toFixed(6);
         const lonStr = state.lon.toFixed(6);
@@ -917,7 +910,7 @@
           message: '',
           marker: '',
           calendar: 'now',
-          pressure: 'true',
+          pressure: '',
           type: 'map',
           location: 'coordinates',
           detail: '',
@@ -950,7 +943,6 @@
 
         const urls = buildWindyUrls();
         openWindyDirectBtn.href = urls.directUrl;
-        loaderDirectWindyLink.href = urls.directUrl;
 
         showRadarLoaderWithFallback();
         windyIframe.src = urls.embedUrl;
