@@ -5,14 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Weather & Commute Dashboard (Lite) | โรงงานปูนซิเมนต์ (8.103495, 99.675458)</title>
 
-  <!-- เชื่อมต่อ DNS และ SSL ล่วงหน้าให้ Windy และ Open-Meteo โหลดเร็วขึ้น -->
   <link rel="preconnect" href="https://embed.windy.com" crossorigin />
   <link rel="dns-prefetch" href="https://embed.windy.com" />
   <link rel="preconnect" href="https://tiles.windy.com" crossorigin />
   <link rel="dns-prefetch" href="https://tiles.windy.com" />
   <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
 
-  <!-- โหลดเฉพาะ Tailwind CSS และ Chart.js -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
@@ -102,7 +100,7 @@
               </span>
             </div>
             <p class="hidden xl:block text-[11px] text-slate-400 truncate">
-              พิกัดเฝ้าระวัง 8.103495, 99.675458 • Auto เลเยอร์อัตโนมัติ (อัปเดต API ทุก 15 นาที)
+              พิกัดเฝ้าระวัง 8.103495, 99.675458 • แคชข้อมูล 10 นาที (อัปเดต API อัตโนมัติทุก 15 นาที)
             </p>
           </div>
         </div>
@@ -119,20 +117,20 @@
         </button>
       </div>
 
-      <!-- ฝั่งขวา: ปุ่มควบคุม Dashboard (เหลือเฉพาะ Auto เลเยอร์ + พิกัด + นาฬิกา + เต็มจอ) -->
+      <!-- ฝั่งขวา: ปุ่มควบคุม Dashboard -->
       <div class="flex items-center justify-between lg:justify-end gap-1.5 shrink-0">
 
-        <!-- Auto สลับเลเยอร์ทุก 45 วินาที (เปิดทำงานตั้งแต่เปิดหน้าเว็บครั้งแรก) -->
+        <!-- Auto สลับเลเยอร์ทุก 90 วินาที (ปิดเป็นค่าเริ่มต้นเพื่อไม่ให้เครื่องหน่วง) -->
         <button
           type="button"
           id="auto-rc-btn"
-          title="เปิด/ปิด การสลับเลเยอร์อัตโนมัติทุก 45 วินาที (เรดาร์ฝน → กลุ่มเมฆ → ดาวเทียม → ลม → กระโชก)"
-          aria-pressed="true"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/50 cursor-pointer shrink-0"
+          title="เปิด/ปิด การสลับเลเยอร์อัตโนมัติทุก 90 วินาที (เรดาร์ฝน → กลุ่มเมฆ → ดาวเทียม → ลม → กระโชก)"
+          aria-pressed="false"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] sm:text-xs font-semibold bg-telemetry-card hover:bg-telemetry-cardHover text-slate-300 border border-telemetry-border cursor-pointer shrink-0"
         >
-          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span id="auto-rc-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
           <span class="whitespace-nowrap">Auto เลเยอร์</span>
-          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-sky-500 text-slate-950 font-bold">30s</span>
+          <span id="auto-rc-badge" class="font-mono tabular-nums px-1.5 rounded bg-slate-800 text-slate-400">ปิด</span>
         </button>
 
         <!-- ช่องแก้ไขพิกัด -->
@@ -160,7 +158,7 @@
           <button
             type="button"
             id="manual-refresh-btn"
-            title="ซิงค์ข้อมูลใหม่ทันที"
+            title="ซิงค์ข้อมูลใหม่ทันที (ข้าม Cache)"
             aria-label="รีเฟรชข้อมูลทันที"
             class="p-0.5 rounded hover:bg-slate-800 text-cyan-300 cursor-pointer"
           >
@@ -423,8 +421,9 @@
       'use strict';
 
       const DEFAULT_COORDS = { lat: 8.103495, lon: 99.675458 };
-      const REFRESH_INTERVAL_SEC = 900;
-      const AUTO_RC_INTERVAL_SEC = 30;
+      const REFRESH_INTERVAL_SEC = 900;       // 15 นาที
+      const AUTO_RC_INTERVAL_SEC = 90;        // สลับเลเยอร์ทุก 90 วินาที (ไม่โหลด WebGL ถี่เกินไป)
+      const METEO_CACHE_MS = 10 * 60 * 1000;  // แคชข้อมูล Open-Meteo 10 นาที
       const RADAR_OVERLAY_TIMEOUT_MS = 1200;
       const API_FETCH_TIMEOUT_MS = 12000;
       const STALE_THRESHOLD_MS = 45 * 60 * 1000;
@@ -437,7 +436,8 @@
         overlay: 'radar',
         product: 'ecmwf',
         mobileTab: 'radar',
-        autoAllLayers: true, // เปิด Auto เลเยอร์ตั้งแต่เปิดหน้าเว็บครั้งแรก
+        autoAllLayers: false,   // ปิดเป็นค่าเริ่มต้นเพื่อไม่ให้มือถือ/TV หน่วง
+        parentVisible: true,    // รับสถานะจากหน้าหลัก SCADA ผ่าน postMessage
         autoRcCountdown: AUTO_RC_INTERVAL_SEC,
         countdown: REFRESH_INTERVAL_SEC,
         lastSuccessTime: null,
@@ -496,6 +496,24 @@
       const panelRightWrapper = document.getElementById('panel-right-wrapper');
       const panelChart = document.getElementById('panel-chart');
       const panelForecast = document.getElementById('panel-forecast');
+
+      // รับคำสั่งหยุด/ทำงานต่อจากหน้าหลัก SCADA (เมื่อสลับแท็บ)
+      window.addEventListener('message', (e) => {
+        if (!e.data || e.data.type !== 'WINDY_VISIBILITY') return;
+        const wasHidden = !state.parentVisible;
+        state.parentVisible = !!e.data.visible;
+
+        if (state.parentVisible && wasHidden) {
+          updateLiveClockNow();
+          if (state.chart24) {
+            requestAnimationFrame(() => state.chart24.resize());
+          }
+          // ถ้าข้อมูลเก่าเกิน 15 นาที ให้ดึงใหม่อัตโนมัติเมื่อเปิดกลับมาดู
+          if (!state.lastSuccessTime || (Date.now() - state.lastSuccessTime) >= REFRESH_INTERVAL_SEC * 1000) {
+            fetchWeatherData(false);
+          }
+        }
+      });
 
       if (fullscreenBtn) {
         fullscreenBtn.addEventListener('click', async () => {
@@ -601,11 +619,7 @@
       function setDetailStrip(msg, showRetry = false) {
         state.latestAlertDetail = msg;
         alertDetailText.textContent = msg;
-        if (showRetry) {
-          retryApiBtn.classList.remove('hidden');
-        } else {
-          retryApiBtn.classList.add('hidden');
-        }
+        retryApiBtn.classList.toggle('hidden', !showRetry);
         alertDetailStrip.classList.remove('hidden');
       }
 
@@ -620,7 +634,7 @@
 
       retryApiBtn.addEventListener('click', () => {
         state.countdown = REFRESH_INTERVAL_SEC;
-        fetchWeatherData();
+        fetchWeatherData(true);
       });
 
       function updateAutoLayerUI() {
@@ -876,7 +890,24 @@
         windyIframe.src = urls.embedUrl;
       }
 
-      async function fetchWeatherData() {
+      async function fetchWeatherData(forceRefresh = false) {
+        const cacheKey = `windy_meteo_${state.lat.toFixed(3)}_${state.lon.toFixed(3)}`;
+
+        // ใช้ข้อมูลจาก Cache ถ้ายังไม่เกิน 10 นาที (ลดการยิง API ซ้ำเมื่อเปิดพร้อมกันหลายคน)
+        if (!forceRefresh) {
+          try {
+            const cached = JSON.parse(localStorage.getItem(cacheKey));
+            if (cached && cached.data && (Date.now() - cached.ts) < METEO_CACHE_MS) {
+              state.lastSuccessTime = cached.ts;
+              const syncTimeStr = new Date(cached.ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+              setApiBadgeStatus('ok', `Cache (${syncTimeStr})`);
+              retryApiBtn.classList.add('hidden');
+              renderTelemetry(cached.data);
+              return;
+            }
+          } catch (_) {}
+        }
+
         if (activeAbortController) {
           activeAbortController.abort();
         }
@@ -935,9 +966,14 @@
             throw new Error(`HTTP ${res.status}`);
           }
           const data = await res.json();
-          state.lastSuccessTime = Date.now();
+          const nowTs = Date.now();
+          state.lastSuccessTime = nowTs;
 
-          const syncTimeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ ts: nowTs, data }));
+          } catch (_) {}
+
+          const syncTimeStr = new Date(nowTs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
           setApiBadgeStatus('ok', `API ปกติ (${syncTimeStr})`);
           retryApiBtn.classList.add('hidden');
           renderTelemetry(data);
@@ -1105,7 +1141,7 @@
         state.latestAlertDetail =
           alerts.length > 0
             ? `[${tier.toUpperCase()}] ${alerts.join(' • ')}`
-            : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ (8.103495, 99.675458) ปกติ Heat Index ${heatIndexNow.toFixed(1)}°C • ลม ${windNow} กม./ชม. • โอกาสฝน 3 ชม. ${pop3h}%`;
+            : `[เดินทางสะดวก] เส้นทางไป-กลับโรงงานปูนซิเมนต์ (${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}) ปกติ Heat Index ${heatIndexNow.toFixed(1)}°C • ลม ${windNow} กม./ชม. • โอกาสฝน 3 ชม. ${pop3h}%`;
         alertDetailText.textContent = state.latestAlertDetail;
 
         update24HourChart(hTimes, hTemps, hPop, hPrecip);
@@ -1259,7 +1295,7 @@
           coordInput.value = `${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`;
           state.countdown = REFRESH_INTERVAL_SEC;
           syncRadar();
-          fetchWeatherData();
+          fetchWeatherData(true);
           setDetailStrip(`✅ อัปเดตพิกัดเส้นทางเป็น ${state.lat.toFixed(6)}, ${state.lon.toFixed(6)}`);
         });
       }
@@ -1297,13 +1333,13 @@
       manualRefreshBtn.addEventListener('click', () => {
         state.countdown = REFRESH_INTERVAL_SEC;
         syncRadar();
-        fetchWeatherData();
+        fetchWeatherData(true);
       });
 
       setInterval(() => {
-        updateLiveClockNow();
+        if (document.hidden || !state.parentVisible) return;
 
-        if (document.hidden) return;
+        updateLiveClockNow();
 
         if (state.autoAllLayers) {
           state.autoRcCountdown -= 1;
@@ -1318,7 +1354,7 @@
         state.countdown -= 1;
         if (state.countdown <= 0) {
           state.countdown = REFRESH_INTERVAL_SEC;
-          fetchWeatherData();
+          fetchWeatherData(true);
         }
 
         const m = String(Math.floor(state.countdown / 60)).padStart(2, '0');
@@ -1336,7 +1372,7 @@
         updateAutoLayerUI();
         applyMobileTabView('radar');
         syncRadar();
-        fetchWeatherData();
+        fetchWeatherData(false);
       });
     })();
   </script>
